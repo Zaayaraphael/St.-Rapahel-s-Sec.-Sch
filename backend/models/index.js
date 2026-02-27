@@ -1,0 +1,22 @@
+// Export all models from a single entry point
+export { default as User } from './User.js';
+export { default as Staff } from './Staff.js';
+export { default as Student } from './Student.js';
+export { default as Class } from './Class.js';
+export { default as Subject } from './Subject.js';
+export { default as Session } from './Session.js';
+export { default as Term } from './Term.js';
+export { default as Task } from './Task.js';
+export { default as Score } from './Score.js';
+export { default as Rating } from './Rating.js';
+export { default as ClassTeacherComment } from './ClassTeacherComment.js';
+export { default as Attendance } from './Attendance.js';
+export { default as Timetable } from './Timetable.js';
+export { default as SchemeOfWork } from './SchemeOfWork.js';
+export { default as ExamTimetable } from './ExamTimetable.js';
+export { default as LandingPageContent } from './LandingPageContent.js';
+export { default as GalleryImage } from './GalleryImage.js';
+export { default as AdmissionRequest } from './AdmissionRequest.js';
+export { default as JobApplication } from './JobApplication.js';
+export { default as ContactMessage } from './ContactMessage.js';
+export { default as ResultAccessControl } from './ResultAccessControl.js';

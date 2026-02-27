@@ -1,0 +1,341 @@
+import { useState, useEffect } from 'react';
+import axios from 'axios';
+
+const LandingContentManager = () => {
+  const [content, setContent] = useState(null);
+  const [staff, setStaff] = useState([]);
+  const [galleryImages, setGalleryImages] = useState([]);
+  const [schoolHistory, setSchoolHistory] = useState('');
+  const [statistics, setStatistics] = useState({
+    graduatedStudentsCount: 0,
+    totalStudentsCount: 0,
+    totalStaffCount: 0
+  });
+  const [selectedStaffId, setSelectedStaffId] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [message, setMessage] = useState('');
+
+  const token = localStorage.getItem('token');
+  const config = { headers: { Authorization: `Bearer ${token}` } };
+
+  useEffect(() => {
+    fetchContent();
+    fetchStaff();
+    fetchGalleryImages();
+  }, []);
+
+  const fetchContent = async () => {
+    try {
+      const response = await axios.get('http://localhost:5000/api/landing/info');
+      setContent(response.data);
+      setSchoolHistory(response.data.schoolHistory || '');
+      setStatistics({
+        graduatedStudentsCount: response.data.graduatedStudentsCount || 0,
+        totalStudentsCount: response.data.totalStudentsCount || 0,
+        totalStaffCount: response.data.totalStaffCount || 0
+      });
+    } catch (error) {
+      console.error('Error fetching content:', error);
+    }
+  };
+
+  const fetchStaff = async () => {
+    try {
+      const response = await axios.get('http://localhost:5000/api/admin/staff', config);
+      setStaff(response.data);
+    } catch (error) {
+      console.error('Error fetching staff:', error);
+    }
+  };
+
+  const fetchGalleryImages = async () => {
+    try {
+      const response = await axios.get('http://localhost:5000/api/landing/gallery');
+      setGalleryImages(response.data);
+    } catch (error) {
+      console.error('Error fetching gallery:', error);
+    }
+  };
+
+  const handleUploadGalleryImage = async (e) => {
+    e.preventDefault();
+    const formData = new FormData(e.target);
+    setLoading(true);
+    try {
+      await axios.post('http://localhost:5000/api/admin/landing/gallery', formData, config);
+      setMessage('Gallery image uploaded successfully');
+      fetchGalleryImages();
+      e.target.reset();
+    } catch (error) {
+      setMessage('Error uploading image: ' + (error.response?.data?.message || error.message));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleUpdateHistory = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    try {
+      await axios.put('http://localhost:5000/api/admin/landing/history', 
+        { schoolHistory }, config);
+      setMessage('School history updated successfully');
+      fetchContent();
+    } catch (error) {
+      setMessage('Error updating history: ' + (error.response?.data?.message || error.message));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleUpdateStatistics = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    try {
+      await axios.put('http://localhost:5000/api/admin/landing/statistics', statistics, config);
+      setMessage('Statistics updated successfully');
+      fetchContent();
+    } catch (error) {
+      setMessage('Error updating statistics: ' + (error.response?.data?.message || error.message));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handlePostStaffProfile = async (e) => {
+    e.preventDefault();
+    if (!selectedStaffId) return;
+    setLoading(true);
+    try {
+      await axios.post('http://localhost:5000/api/admin/landing/staff-profile', 
+        { staffId: selectedStaffId }, config);
+      setMessage('Staff profile posted to landing page');
+      setSelectedStaffId('');
+      fetchStaff();
+    } catch (error) {
+      setMessage('Error posting staff: ' + (error.response?.data?.message || error.message));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleRemoveStaffProfile = async (staffId) => {
+    if (!confirm('Remove this staff profile from landing page?')) return;
+    setLoading(true);
+    try {
+      await axios.delete(`http://localhost:5000/api/admin/landing/staff-profile/${staffId}`, config);
+      setMessage('Staff profile removed from landing page');
+      fetchStaff();
+    } catch (error) {
+      setMessage('Error removing staff: ' + (error.response?.data?.message || error.message));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleUploadBackground = async (e) => {
+    e.preventDefault();
+    const formData = new FormData(e.target);
+    setLoading(true);
+    try {
+      await axios.post('http://localhost:5000/api/admin/landing/background', formData, config);
+      setMessage('Background image uploaded successfully');
+      e.target.reset();
+    } catch (error) {
+      setMessage('Error uploading background: ' + (error.response?.data?.message || error.message));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="space-y-8">
+      <h2 className="text-2xl font-bold text-gray-900">Landing Page Content Management</h2>
+
+      {message && (
+        <div className={`p-4 rounded-md ${message.includes('Error') ? 'bg-red-100 text-red-700' : 'bg-green-100 text-green-700'}`}>
+          {message}
+        </div>
+      )}
+
+      {/* School History */}
+      <div className="bg-white p-6 rounded-lg shadow">
+        <h3 className="text-lg font-semibold mb-4">School History</h3>
+        <form onSubmit={handleUpdateHistory}>
+          <textarea
+            value={schoolHistory}
+            onChange={(e) => setSchoolHistory(e.target.value)}
+            className="w-full px-3 py-2 border border-gray-300 rounded-md"
+            rows="6"
+            placeholder="Enter school history..."
+          />
+          <button
+            type="submit"
+            disabled={loading}
+            className="mt-4 px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:bg-gray-400"
+          >
+            Update History
+          </button>
+        </form>
+      </div>
+
+      {/* Statistics */}
+      <div className="bg-white p-6 rounded-lg shadow">
+        <h3 className="text-lg font-semibold mb-4">Statistics</h3>
+        <form onSubmit={handleUpdateStatistics} className="space-y-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700">Graduated Students</label>
+            <input
+              type="number"
+              value={statistics.graduatedStudentsCount}
+              onChange={(e) => setStatistics({...statistics, graduatedStudentsCount: parseInt(e.target.value) || 0})}
+              className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-md"
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700">Total Students</label>
+            <input
+              type="number"
+              value={statistics.totalStudentsCount}
+              onChange={(e) => setStatistics({...statistics, totalStudentsCount: parseInt(e.target.value) || 0})}
+              className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-md"
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700">Total Staff</label>
+            <input
+              type="number"
+              value={statistics.totalStaffCount}
+              onChange={(e) => setStatistics({...statistics, totalStaffCount: parseInt(e.target.value) || 0})}
+              className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-md"
+            />
+          </div>
+          <button
+            type="submit"
+            disabled={loading}
+            className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:bg-gray-400"
+          >
+            Update Statistics
+          </button>
+        </form>
+      </div>
+
+      {/* Gallery Images */}
+      <div className="bg-white p-6 rounded-lg shadow">
+        <h3 className="text-lg font-semibold mb-4">Gallery Images</h3>
+        <form onSubmit={handleUploadGalleryImage} className="mb-6">
+          <div className="space-y-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700">Image</label>
+              <input
+                type="file"
+                name="image"
+                accept="image/*"
+                required
+                className="mt-1 w-full"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700">Caption (optional)</label>
+              <input
+                type="text"
+                name="caption"
+                className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-md"
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={loading}
+              className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:bg-gray-400"
+            >
+              Upload Image
+            </button>
+          </div>
+        </form>
+        <div className="grid grid-cols-3 gap-4">
+          {galleryImages.map((img) => (
+            <div key={img._id} className="relative">
+              <img src={img.imageUrl} alt={img.caption} className="w-full h-32 object-cover rounded" />
+              {img.caption && <p className="text-sm text-gray-600 mt-1">{img.caption}</p>}
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Background Images */}
+      <div className="bg-white p-6 rounded-lg shadow">
+        <h3 className="text-lg font-semibold mb-4">Background Images</h3>
+        <form onSubmit={handleUploadBackground}>
+          <div className="space-y-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700">Background Image</label>
+              <input
+                type="file"
+                name="image"
+                accept="image/*"
+                required
+                className="mt-1 w-full"
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={loading}
+              className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:bg-gray-400"
+            >
+              Upload Background
+            </button>
+          </div>
+        </form>
+      </div>
+
+      {/* Staff Profiles */}
+      <div className="bg-white p-6 rounded-lg shadow">
+        <h3 className="text-lg font-semibold mb-4">Staff Profiles on Landing Page</h3>
+        <form onSubmit={handlePostStaffProfile} className="mb-6">
+          <div className="flex gap-4">
+            <select
+              value={selectedStaffId}
+              onChange={(e) => setSelectedStaffId(e.target.value)}
+              className="flex-1 px-3 py-2 border border-gray-300 rounded-md"
+            >
+              <option value="">Select staff to add...</option>
+              {staff.filter(s => !s.displayOnLanding).map((s) => (
+                <option key={s._id} value={s._id}>
+                  {s.firstName} {s.lastName}
+                </option>
+              ))}
+            </select>
+            <button
+              type="submit"
+              disabled={loading || !selectedStaffId}
+              className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:bg-gray-400"
+            >
+              Add to Landing
+            </button>
+          </div>
+        </form>
+        <div className="space-y-2">
+          {staff.filter(s => s.displayOnLanding).map((s) => (
+            <div key={s._id} className="flex items-center justify-between p-3 bg-gray-50 rounded">
+              <div className="flex items-center gap-3">
+                {s.photo && <img src={s.photo} alt={s.firstName} className="w-10 h-10 rounded-full object-cover" />}
+                <div>
+                  <p className="font-medium">{s.firstName} {s.lastName}</p>
+                  <p className="text-sm text-gray-600">{s.qualification}</p>
+                </div>
+              </div>
+              <button
+                onClick={() => handleRemoveStaffProfile(s._id)}
+                className="px-3 py-1 bg-red-600 text-white rounded hover:bg-red-700"
+              >
+                Remove
+              </button>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default LandingContentManager;
