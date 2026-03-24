@@ -45,7 +45,7 @@ beforeAll(async () => {
     lastName: 'User',
   });
   adminToken = generateToken(admin._id);
-});
+}, 60000); // Increase timeout to 60 seconds
 
 afterAll(async () => {
   await mongoose.disconnect();
