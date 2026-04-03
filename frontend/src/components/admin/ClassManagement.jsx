@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import axios from 'axios';
+import { API_ENDPOINTS } from '../../config/api';
 
 const ClassManagement = () => {
   const [classes, setClasses] = useState([]);
@@ -20,7 +21,7 @@ const ClassManagement = () => {
 
   const fetchClasses = async () => {
     try {
-      const response = await axios.get('http://localhost:5000/api/admin/classes', config);
+      const response = await axios.get(API_ENDPOINTS.admin.classes, config);
       setClasses(response.data);
     } catch (error) {
       console.error('Error fetching classes:', error);
@@ -37,7 +38,7 @@ const ClassManagement = () => {
           { name: className }, config);
         setMessage('Class updated successfully');
       } else {
-        await axios.post('http://localhost:5000/api/admin/classes', 
+        await axios.post(API_ENDPOINTS.admin.classes, 
           { name: className }, config);
         setMessage('Class created successfully');
       }

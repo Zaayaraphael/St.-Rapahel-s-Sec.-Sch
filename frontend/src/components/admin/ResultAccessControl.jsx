@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import axios from 'axios';
+import { API_ENDPOINTS } from '../../config/api';
 
 const ResultAccessControl = () => {
   const [accessControls, setAccessControls] = useState([]);
@@ -18,7 +19,7 @@ const ResultAccessControl = () => {
 
   const fetchAccessControls = async () => {
     try {
-      const response = await axios.get('http://localhost:5000/api/admin/result-access', config);
+      const response = await axios.get(API_ENDPOINTS.admin.resultAccess, config);
       setAccessControls(response.data);
     } catch (error) {
       console.error('Error fetching access controls:', error);
@@ -27,7 +28,7 @@ const ResultAccessControl = () => {
 
   const fetchSessions = async () => {
     try {
-      const response = await axios.get('http://localhost:5000/api/admin/sessions', config);
+      const response = await axios.get(API_ENDPOINTS.admin.sessions, config);
       setSessions(response.data);
     } catch (error) {
       console.error('Error fetching sessions:', error);
@@ -49,7 +50,7 @@ const ResultAccessControl = () => {
 
     setLoading(true);
     try {
-      await axios.put('http://localhost:5000/api/admin/result-access', data, config);
+      await axios.put(API_ENDPOINTS.admin.resultAccess, data, config);
       setMessage('Result access updated successfully');
       fetchAccessControls();
       setShowForm(false);

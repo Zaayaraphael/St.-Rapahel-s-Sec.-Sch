@@ -186,6 +186,27 @@ export const submitAdmissionRequest = async (req, res, next) => {
 };
 
 /**
+ * @desc    Get background images
+ * @route   GET /api/landing/backgrounds
+ * @access  Public
+ */
+export const getBackgroundImages = async (req, res, next) => {
+  try {
+    const content = await LandingPageContent.findOne();
+    
+    const backgroundImages = content?.backgroundImages || [];
+
+    res.status(200).json({
+      success: true,
+      count: backgroundImages.length,
+      data: backgroundImages,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
  * @desc    Submit job application with CV upload
  * @route   POST /api/landing/job-application
  * @access  Public

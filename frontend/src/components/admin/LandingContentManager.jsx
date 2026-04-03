@@ -1,5 +1,8 @@
 import { useState, useEffect } from 'react';
 import axios from 'axios';
+import { API_ENDPOINTS } from '../../config/api';
+import LoadingSpinner from '../LoadingSpinner';
+import { showSuccess, showError } from '../../utils/toast';
 
 const LandingContentManager = () => {
   const [content, setContent] = useState(null);
@@ -26,7 +29,7 @@ const LandingContentManager = () => {
 
   const fetchContent = async () => {
     try {
-      const response = await axios.get('http://localhost:5000/api/landing/info');
+      const response = await axios.get(API_ENDPOINTS.landing.info);
       setContent(response.data);
       setSchoolHistory(response.data.schoolHistory || '');
       setStatistics({
@@ -41,7 +44,7 @@ const LandingContentManager = () => {
 
   const fetchStaff = async () => {
     try {
-      const response = await axios.get('http://localhost:5000/api/admin/staff', config);
+      const response = await axios.get(API_ENDPOINTS.admin.staff, config);
       setStaff(response.data);
     } catch (error) {
       console.error('Error fetching staff:', error);
@@ -50,7 +53,7 @@ const LandingContentManager = () => {
 
   const fetchGalleryImages = async () => {
     try {
-      const response = await axios.get('http://localhost:5000/api/landing/gallery');
+      const response = await axios.get(API_ENDPOINTS.landing.gallery);
       setGalleryImages(response.data);
     } catch (error) {
       console.error('Error fetching gallery:', error);
@@ -61,13 +64,17 @@ const LandingContentManager = () => {
     e.preventDefault();
     const formData = new FormData(e.target);
     setLoading(true);
+    setMessage('');
     try {
       await axios.post('http://localhost:5000/api/admin/landing/gallery', formData, config);
+      showSuccess('Gallery image uploaded successfully');
       setMessage('Gallery image uploaded successfully');
       fetchGalleryImages();
       e.target.reset();
     } catch (error) {
-      setMessage('Error uploading image: ' + (error.response?.data?.message || error.message));
+      const errorMsg = 'Error uploading image: ' + (error.response?.data?.message || error.message);
+      showError(errorMsg);
+      setMessage(errorMsg);
     } finally {
       setLoading(false);
     }
@@ -76,13 +83,17 @@ const LandingContentManager = () => {
   const handleUpdateHistory = async (e) => {
     e.preventDefault();
     setLoading(true);
+    setMessage('');
     try {
       await axios.put('http://localhost:5000/api/admin/landing/history', 
         { schoolHistory }, config);
+      showSuccess('School history updated successfully');
       setMessage('School history updated successfully');
       fetchContent();
     } catch (error) {
-      setMessage('Error updating history: ' + (error.response?.data?.message || error.message));
+      const errorMsg = 'Error updating history: ' + (error.response?.data?.message || error.message);
+      showError(errorMsg);
+      setMessage(errorMsg);
     } finally {
       setLoading(false);
     }
@@ -91,12 +102,16 @@ const LandingContentManager = () => {
   const handleUpdateStatistics = async (e) => {
     e.preventDefault();
     setLoading(true);
+    setMessage('');
     try {
       await axios.put('http://localhost:5000/api/admin/landing/statistics', statistics, config);
+      showSuccess('Statistics updated successfully');
       setMessage('Statistics updated successfully');
       fetchContent();
     } catch (error) {
-      setMessage('Error updating statistics: ' + (error.response?.data?.message || error.message));
+      const errorMsg = 'Error updating statistics: ' + (error.response?.data?.message || error.message);
+      showError(errorMsg);
+      setMessage(errorMsg);
     } finally {
       setLoading(false);
     }
@@ -106,14 +121,18 @@ const LandingContentManager = () => {
     e.preventDefault();
     if (!selectedStaffId) return;
     setLoading(true);
+    setMessage('');
     try {
       await axios.post('http://localhost:5000/api/admin/landing/staff-profile', 
         { staffId: selectedStaffId }, config);
+      showSuccess('Staff profile posted to landing page');
       setMessage('Staff profile posted to landing page');
       setSelectedStaffId('');
       fetchStaff();
     } catch (error) {
-      setMessage('Error posting staff: ' + (error.response?.data?.message || error.message));
+      const errorMsg = 'Error posting staff: ' + (error.response?.data?.message || error.message);
+      showError(errorMsg);
+      setMessage(errorMsg);
     } finally {
       setLoading(false);
     }
@@ -122,12 +141,16 @@ const LandingContentManager = () => {
   const handleRemoveStaffProfile = async (staffId) => {
     if (!confirm('Remove this staff profile from landing page?')) return;
     setLoading(true);
+    setMessage('');
     try {
       await axios.delete(`http://localhost:5000/api/admin/landing/staff-profile/${staffId}`, config);
+      showSuccess('Staff profile removed from landing page');
       setMessage('Staff profile removed from landing page');
       fetchStaff();
     } catch (error) {
-      setMessage('Error removing staff: ' + (error.response?.data?.message || error.message));
+      const errorMsg = 'Error removing staff: ' + (error.response?.data?.message || error.message);
+      showError(errorMsg);
+      setMessage(errorMsg);
     } finally {
       setLoading(false);
     }
@@ -137,12 +160,16 @@ const LandingContentManager = () => {
     e.preventDefault();
     const formData = new FormData(e.target);
     setLoading(true);
+    setMessage('');
     try {
       await axios.post('http://localhost:5000/api/admin/landing/background', formData, config);
+      showSuccess('Background image uploaded successfully');
       setMessage('Background image uploaded successfully');
       e.target.reset();
     } catch (error) {
-      setMessage('Error uploading background: ' + (error.response?.data?.message || error.message));
+      const errorMsg = 'Error uploading background: ' + (error.response?.data?.message || error.message);
+      showError(errorMsg);
+      setMessage(errorMsg);
     } finally {
       setLoading(false);
     }
@@ -172,9 +199,16 @@ const LandingContentManager = () => {
           <button
             type="submit"
             disabled={loading}
-            className="mt-4 px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:bg-gray-400"
+            className="mt-4 px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:bg-gray-400 flex items-center justify-center"
           >
-            Update History
+            {loading ? (
+              <>
+                <LoadingSpinner size="sm" color="white" message="" />
+                <span className="ml-2">Updating...</span>
+              </>
+            ) : (
+              'Update History'
+            )}
           </button>
         </form>
       </div>
@@ -213,9 +247,16 @@ const LandingContentManager = () => {
           <button
             type="submit"
             disabled={loading}
-            className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:bg-gray-400"
+            className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:bg-gray-400 flex items-center justify-center"
           >
-            Update Statistics
+            {loading ? (
+              <>
+                <LoadingSpinner size="sm" color="white" message="" />
+                <span className="ml-2">Updating...</span>
+              </>
+            ) : (
+              'Update Statistics'
+            )}
           </button>
         </form>
       </div>
@@ -246,9 +287,16 @@ const LandingContentManager = () => {
             <button
               type="submit"
               disabled={loading}
-              className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:bg-gray-400"
+              className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:bg-gray-400 flex items-center justify-center"
             >
-              Upload Image
+              {loading ? (
+                <>
+                  <LoadingSpinner size="sm" color="white" message="" />
+                  <span className="ml-2">Uploading...</span>
+                </>
+              ) : (
+                'Upload Image'
+              )}
             </button>
           </div>
         </form>
@@ -280,9 +328,16 @@ const LandingContentManager = () => {
             <button
               type="submit"
               disabled={loading}
-              className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:bg-gray-400"
+              className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:bg-gray-400 flex items-center justify-center"
             >
-              Upload Background
+              {loading ? (
+                <>
+                  <LoadingSpinner size="sm" color="white" message="" />
+                  <span className="ml-2">Uploading...</span>
+                </>
+              ) : (
+                'Upload Background'
+              )}
             </button>
           </div>
         </form>
@@ -308,9 +363,16 @@ const LandingContentManager = () => {
             <button
               type="submit"
               disabled={loading || !selectedStaffId}
-              className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:bg-gray-400"
+              className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:bg-gray-400 flex items-center justify-center"
             >
-              Add to Landing
+              {loading ? (
+                <>
+                  <LoadingSpinner size="sm" color="white" message="" />
+                  <span className="ml-2">Adding...</span>
+                </>
+              ) : (
+                'Add to Landing'
+              )}
             </button>
           </div>
         </form>

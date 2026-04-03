@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import axios from 'axios';
+import { API_ENDPOINTS } from '../../config/api';
 
 const TaskAssignment = () => {
   const [tasks, setTasks] = useState([]);
@@ -24,7 +25,7 @@ const TaskAssignment = () => {
 
   const fetchTasks = async () => {
     try {
-      const response = await axios.get('http://localhost:5000/api/admin/tasks', config);
+      const response = await axios.get(API_ENDPOINTS.admin.tasks, config);
       setTasks(response.data);
     } catch (error) {
       console.error('Error fetching tasks:', error);
@@ -33,7 +34,7 @@ const TaskAssignment = () => {
 
   const fetchStaff = async () => {
     try {
-      const response = await axios.get('http://localhost:5000/api/admin/staff', config);
+      const response = await axios.get(API_ENDPOINTS.admin.staff, config);
       setStaff(response.data);
     } catch (error) {
       console.error('Error fetching staff:', error);
@@ -42,7 +43,7 @@ const TaskAssignment = () => {
 
   const fetchSessions = async () => {
     try {
-      const response = await axios.get('http://localhost:5000/api/admin/sessions', config);
+      const response = await axios.get(API_ENDPOINTS.admin.sessions, config);
       setSessions(response.data);
     } catch (error) {
       console.error('Error fetching sessions:', error);
@@ -51,7 +52,7 @@ const TaskAssignment = () => {
 
   const fetchClasses = async () => {
     try {
-      const response = await axios.get('http://localhost:5000/api/admin/classes', config);
+      const response = await axios.get(API_ENDPOINTS.admin.classes, config);
       setClasses(response.data);
     } catch (error) {
       console.error('Error fetching classes:', error);
@@ -60,7 +61,7 @@ const TaskAssignment = () => {
 
   const fetchSubjects = async () => {
     try {
-      const response = await axios.get('http://localhost:5000/api/admin/subjects', config);
+      const response = await axios.get(API_ENDPOINTS.admin.subjects, config);
       setSubjects(response.data);
     } catch (error) {
       console.error('Error fetching subjects:', error);
@@ -85,7 +86,7 @@ const TaskAssignment = () => {
 
     setLoading(true);
     try {
-      await axios.post('http://localhost:5000/api/admin/tasks', taskData, config);
+      await axios.post(API_ENDPOINTS.admin.tasks, taskData, config);
       setMessage('Task assigned successfully');
       fetchTasks();
       setShowModal(false);
@@ -101,7 +102,7 @@ const TaskAssignment = () => {
     if (!confirm('Are you sure you want to delete this task?')) return;
     setLoading(true);
     try {
-      await axios.delete(`http://localhost:5000/api/admin/tasks/${id}`, config);
+      await axios.delete(`${API_ENDPOINTS.admin.tasks}/${id}`, config);
       setMessage('Task deleted successfully');
       fetchTasks();
     } catch (error) {

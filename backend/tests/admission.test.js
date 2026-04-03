@@ -382,7 +382,7 @@ describe('Admission Officer Endpoints', () => {
   });
 
   describe('GET /api/admission/letter/:studentId', () => {
-    it('should generate admission letter data', async () => {
+    it('should generate admission letter PDF', async () => {
       // Create test student
       const user1 = await User.create({
         firstName: 'John',
@@ -410,10 +410,26 @@ describe('Admission Officer Endpoints', () => {
         .set('Authorization', `Bearer ${admissionOfficerToken}`)
         .expect(200);
 
-      expect(response.body.success).toBe(true);
-      expect(response.body.data.studentName).toBe('John Paul Doe');
-      expect(response.body.data.studentId).toBe('AAA/2025/001');
-      expect(response.body.data.class).toBe('JSS 1');
+      // Check that response is a PDF
+      expect(response.headers['content-type']).toBe('application/pdf');
+      expect(response.headers['content-disposition']).toContain('attachment');
+      expect(response.headers['content-disposition']).toContain('Admission_Letter_AAA-2025-001.pdf');
+      
+      // Check that we received binary data (PDF content)
+      expect(response.body).toBeInstanceOf(Buffer);
+      expect(response.body.length).toBeGreaterThan(0);
+    });
+
+    it('should return 404 for non-existent student', async () => {
+      const fakeStudentId = new mongoose.Types.ObjectId();
+      
+      const response = await request(app)
+        .get(`/api/admission/letter/${fakeStudentId}`)
+        .set('Authorization', `Bearer ${admissionOfficerToken}`)
+        .expect(404);
+
+      expect(response.body.success).toBe(false);
+      expect(response.body.message).toContain('Student not found');
     });
   });
 

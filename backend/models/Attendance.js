@@ -47,7 +47,7 @@ const attendanceSchema = new mongoose.Schema(
 );
 
 // Calculate days absent and percentage before saving
-attendanceSchema.pre('save', function (next) {
+attendanceSchema.pre('save', function () {
   // Calculate days absent
   this.daysAbsent = this.daysOpened - this.daysPresent;
 
@@ -57,8 +57,6 @@ attendanceSchema.pre('save', function (next) {
   } else {
     this.percentage = 0;
   }
-
-  next();
 });
 
 // Compound index to ensure unique attendance per student/term/session

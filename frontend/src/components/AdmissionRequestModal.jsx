@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import axios from 'axios';
+import { API_ENDPOINTS } from '../config/api';
 
 const AdmissionRequestModal = ({ isOpen, onClose }) => {
   const { register, handleSubmit, formState: { errors }, reset } = useForm();
@@ -14,7 +15,7 @@ const AdmissionRequestModal = ({ isOpen, onClose }) => {
     setError('');
     
     try {
-      const response = await axios.post('http://localhost:5000/api/landing/admission-request', data);
+      const response = await axios.post(API_ENDPOINTS.landing.admissionRequest, data);
       setReferenceNumber(response.data.referenceNumber);
       setSuccess(true);
       reset();

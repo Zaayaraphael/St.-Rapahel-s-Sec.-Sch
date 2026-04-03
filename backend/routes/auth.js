@@ -10,8 +10,13 @@ import {
 import { authenticate } from '../middleware/auth.js';
 import { body } from 'express-validator';
 import { validate } from '../middleware/validator.js';
+import { authRateLimit, securityEventLogger } from '../middleware/security.js';
 
 const router = express.Router();
+
+// Apply strict rate limiting to authentication routes
+router.use(authRateLimit);
+router.use(securityEventLogger('authentication'));
 
 // Validation rules
 const staffLoginValidation = [

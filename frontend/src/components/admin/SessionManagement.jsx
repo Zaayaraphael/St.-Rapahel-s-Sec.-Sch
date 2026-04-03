@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import axios from 'axios';
+import { API_ENDPOINTS } from '../../config/api';
 
 const SessionManagement = () => {
   const [sessions, setSessions] = useState([]);
@@ -18,7 +19,7 @@ const SessionManagement = () => {
 
   const fetchSessions = async () => {
     try {
-      const response = await axios.get('http://localhost:5000/api/admin/sessions', config);
+      const response = await axios.get(API_ENDPOINTS.admin.sessions, config);
       setSessions(response.data);
     } catch (error) {
       console.error('Error fetching sessions:', error);
@@ -31,11 +32,11 @@ const SessionManagement = () => {
 
     try {
       if (editingSession) {
-        await axios.put(`http://localhost:5000/api/admin/sessions/${editingSession._id}`, 
+        await axios.put(`${API_ENDPOINTS.admin.sessions}/${editingSession._id}`, 
           { name: sessionName }, config);
         setMessage('Session updated successfully');
       } else {
-        await axios.post('http://localhost:5000/api/admin/sessions', 
+        await axios.post(API_ENDPOINTS.admin.sessions, 
           { name: sessionName }, config);
         setMessage('Session created successfully');
       }
@@ -88,7 +89,7 @@ const SessionManagement = () => {
     if (!confirm('Are you sure you want to delete this session?')) return;
     setLoading(true);
     try {
-      await axios.delete(`http://localhost:5000/api/admin/sessions/${id}`, config);
+      await axios.delete(`${API_ENDPOINTS.admin.sessions}/${id}`, config);
       setMessage('Session deleted successfully');
       fetchSessions();
     } catch (error) {

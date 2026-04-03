@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import axios from 'axios';
+import { API_ENDPOINTS } from '../config/api';
 
 const JobApplicationModal = ({ isOpen, onClose }) => {
   const { register, handleSubmit, formState: { errors }, reset } = useForm();
@@ -25,7 +26,7 @@ const JobApplicationModal = ({ isOpen, onClose }) => {
         formData.append('cv', data.cv[0]);
       }
 
-      await axios.post('http://localhost:5000/api/landing/job-application', formData, {
+      await axios.post(API_ENDPOINTS.landing.jobApplication, formData, {
         headers: {
           'Content-Type': 'multipart/form-data',
         },

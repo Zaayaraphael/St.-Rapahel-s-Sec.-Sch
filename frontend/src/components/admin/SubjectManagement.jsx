@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import axios from 'axios';
+import { API_ENDPOINTS } from '../../config/api';
 
 const SubjectManagement = () => {
   const [subjects, setSubjects] = useState([]);
@@ -18,7 +19,7 @@ const SubjectManagement = () => {
 
   const fetchSubjects = async () => {
     try {
-      const response = await axios.get('http://localhost:5000/api/admin/subjects', config);
+      const response = await axios.get(API_ENDPOINTS.admin.subjects, config);
       setSubjects(response.data);
     } catch (error) {
       console.error('Error fetching subjects:', error);
@@ -31,11 +32,11 @@ const SubjectManagement = () => {
 
     try {
       if (editingSubject) {
-        await axios.put(`http://localhost:5000/api/admin/subjects/${editingSubject._id}`, 
+        await axios.put(`${API_ENDPOINTS.admin.subjects}/${editingSubject._id}`, 
           { name: subjectName }, config);
         setMessage('Subject updated successfully');
       } else {
-        await axios.post('http://localhost:5000/api/admin/subjects', 
+        await axios.post(API_ENDPOINTS.admin.subjects, 
           { name: subjectName }, config);
         setMessage('Subject created successfully');
       }
@@ -60,7 +61,7 @@ const SubjectManagement = () => {
     if (!confirm('Are you sure you want to delete this subject?')) return;
     setLoading(true);
     try {
-      await axios.delete(`http://localhost:5000/api/admin/subjects/${id}`, config);
+      await axios.delete(`${API_ENDPOINTS.admin.subjects}/${id}`, config);
       setMessage('Subject deleted successfully');
       fetchSubjects();
     } catch (error) {

@@ -71,7 +71,7 @@ const scoreSchema = new mongoose.Schema(
 );
 
 // Calculate total, grade, and remark before saving
-scoreSchema.pre('save', function (next) {
+scoreSchema.pre('save', function () {
   // Calculate total
   this.total = (this.ca1 || 0) + (this.ca2 || 0) + (this.ca3 || 0) + (this.exam || 0);
 
@@ -98,8 +98,6 @@ scoreSchema.pre('save', function (next) {
 
   // Calculate remark
   this.remark = this.total >= 40 ? 'Pass' : 'Fail';
-
-  next();
 });
 
 // Compound index to ensure unique score per student/subject/term/session

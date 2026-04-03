@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import axios from 'axios';
+import { API_ENDPOINTS } from '../../config/api';
 
 const StaffManagement = () => {
   const [staff, setStaff] = useState([]);
@@ -17,7 +18,7 @@ const StaffManagement = () => {
 
   const fetchStaff = async () => {
     try {
-      const response = await axios.get('http://localhost:5000/api/admin/staff', config);
+      const response = await axios.get(API_ENDPOINTS.admin.staff, config);
       setStaff(response.data);
     } catch (error) {
       console.error('Error fetching staff:', error);
@@ -31,10 +32,10 @@ const StaffManagement = () => {
 
     try {
       if (editingStaff) {
-        await axios.put(`http://localhost:5000/api/admin/staff/${editingStaff._id}`, formData, config);
+        await axios.put(`${API_ENDPOINTS.admin.staff}/${editingStaff._id}`, formData, config);
         setMessage('Staff updated successfully');
       } else {
-        await axios.post('http://localhost:5000/api/admin/staff', formData, config);
+        await axios.post(API_ENDPOINTS.admin.staff, formData, config);
         setMessage('Staff registered successfully');
       }
       fetchStaff();
@@ -57,7 +58,7 @@ const StaffManagement = () => {
     if (!confirm('Are you sure you want to delete this staff member?')) return;
     setLoading(true);
     try {
-      await axios.delete(`http://localhost:5000/api/admin/staff/${id}`, config);
+      await axios.delete(`${API_ENDPOINTS.admin.staff}/${id}`, config);
       setMessage('Staff deleted successfully');
       fetchStaff();
     } catch (error) {

@@ -2,6 +2,7 @@ import express from 'express';
 import {
   getSchoolInfo,
   getGalleryImages,
+  getBackgroundImages,
   getStaffProfiles,
   getStatistics,
   submitContactForm,
@@ -154,6 +155,7 @@ const jobApplicationValidation = [
 // Routes
 router.get('/info', getSchoolInfo);
 router.get('/gallery', getGalleryImages);
+router.get('/backgrounds', getBackgroundImages);
 router.get('/staff', getStaffProfiles);
 router.get('/statistics', getStatistics);
 router.post('/contact', contactFormValidation, validate, submitContactForm);

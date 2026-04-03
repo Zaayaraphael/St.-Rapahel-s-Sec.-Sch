@@ -400,7 +400,7 @@ export const getGraduatedStudents = async (req, res) => {
 // ==================== Admission Letter Generation ====================
 
 /**
- * Generate admission letter
+ * Generate admission letter PDF
  * GET /api/admission/letter/:studentId
  */
 export const generateAdmissionLetter = async (req, res) => {
@@ -418,22 +418,213 @@ export const generateAdmissionLetter = async (req, res) => {
       });
     }
 
-    // Return student data for letter generation
-    // The actual PDF generation will be handled by the frontend or a separate PDF service
-    const letterData = {
-      studentName: `${student.userId.firstName} ${student.userId.middleName} ${student.userId.lastName}`,
-      studentId: student.studentId,
-      class: student.currentClassId.name,
-      session: student.admissionSession,
-      term: student.admissionTerm,
-      dateGenerated: new Date().toISOString(),
-    };
-
-    res.status(200).json({
-      success: true,
-      message: 'Admission letter data retrieved successfully.',
-      data: letterData,
+    // Import PDFKit
+    const PDFDocument = (await import('pdfkit')).default;
+    const doc = new PDFDocument({
+      size: 'A4',
+      margin: 50,
+      layout: 'portrait',
     });
+
+    // Set response headers for PDF download
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename=Admission_Letter_${student.studentId.replace(/\//g, '-')}.pdf`
+    );
+
+    // Pipe the PDF to the response
+    doc.pipe(res);
+
+    // School Information
+    const schoolName = "St. Raphael's Secondary School, Ushongo";
+    const schoolAddress = 'Ushongo, Benue State, Nigeria';
+    const schoolPhone = '+234-XXX-XXX-XXXX';
+    const schoolEmail = 'info@straphaelsushongo.edu.ng';
+
+    // Add watermark (school logo placeholder) - semi-transparent
+    doc.save();
+    doc.opacity(0.1);
+    doc.fontSize(60)
+      .fillColor('#000000')
+      .text('SCHOOL LOGO', 200, 350, {
+        align: 'center',
+        width: 200,
+      });
+    doc.restore();
+
+    // Header - School Logo placeholder (you can replace this with actual logo image)
+    doc.fontSize(12)
+      .fillColor('#000000')
+      .font('Helvetica-Bold')
+      .text('[SCHOOL LOGO]', 50, 50, {
+        align: 'center',
+        width: 100,
+      });
+
+    // School Name
+    doc.fontSize(20)
+      .fillColor('#000000')
+      .font('Helvetica-Bold')
+      .text(schoolName, 50, 80, {
+        align: 'center',
+        width: doc.page.width - 100,
+      });
+
+    // School Address and Contact
+    doc.fontSize(11)
+      .font('Helvetica')
+      .text(schoolAddress, 50, 110, {
+        align: 'center',
+        width: doc.page.width - 100,
+      });
+
+    doc.text(`Tel: ${schoolPhone} | Email: ${schoolEmail}`, 50, 125, {
+      align: 'center',
+      width: doc.page.width - 100,
+    });
+
+    // Date
+    const currentDate = new Date().toLocaleDateString('en-GB', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric'
+    });
+
+    doc.fontSize(11)
+      .font('Helvetica')
+      .text(`Date: ${currentDate}`, 50, 170, {
+        align: 'right',
+        width: doc.page.width - 100,
+      });
+
+    // Title
+    doc.fontSize(16)
+      .font('Helvetica-Bold')
+      .text('ADMISSION LETTER', 50, 210, {
+        align: 'center',
+        width: doc.page.width - 100,
+      });
+
+    // Student full name
+    const studentFullName = `${student.userId.firstName} ${student.userId.middleName || ''} ${student.userId.lastName}`.trim();
+
+    // Letter content
+    doc.fontSize(12)
+      .font('Helvetica')
+      .text('Dear Parent/Guardian,', 50, 250);
+
+    doc.text(
+      `We are pleased to inform you that your child/ward, ${studentFullName}, has been successfully admitted into ${schoolName} for the ${student.admissionSession} academic session.`,
+      50, 280, {
+        width: doc.page.width - 100,
+        align: 'justify',
+      }
+    );
+
+    // Admission details
+    doc.fontSize(12)
+      .font('Helvetica-Bold')
+      .text('ADMISSION DETAILS:', 50, 330);
+
+    doc.fontSize(11)
+      .font('Helvetica')
+      .text(`Student Name: ${studentFullName}`, 70, 355);
+
+    doc.text(`Student ID: ${student.studentId}`, 70, 375);
+
+    doc.text(`Class Admitted: ${student.currentClassId.name}`, 70, 395);
+
+    doc.text(`Academic Session: ${student.admissionSession}`, 70, 415);
+
+    doc.text(`Term: ${student.admissionTerm}`, 70, 435);
+
+    // Admission requirements
+    doc.fontSize(12)
+      .font('Helvetica-Bold')
+      .text('ADMISSION REQUIREMENTS:', 50, 470);
+
+    const requirements = [
+      'Original and photocopies of birth certificate',
+      'Original and photocopies of previous school testimonial/report card',
+      'Passport photographs (4 copies)',
+      'Medical certificate of fitness',
+      'Payment of prescribed school fees',
+      'School uniform and other required materials'
+    ];
+
+    let yPosition = 495;
+    requirements.forEach((requirement, index) => {
+      doc.fontSize(11)
+        .font('Helvetica')
+        .text(`${index + 1}. ${requirement}`, 70, yPosition);
+      yPosition += 20;
+    });
+
+    // Resumption date
+    doc.fontSize(12)
+      .font('Helvetica-Bold')
+      .text('RESUMPTION DATE:', 50, yPosition + 20);
+
+    doc.fontSize(11)
+      .font('Helvetica')
+      .text(
+        `Classes for the ${student.admissionTerm} commence on [RESUMPTION DATE]. Students are expected to report to school by 8:00 AM on the resumption date.`,
+        50, yPosition + 45, {
+          width: doc.page.width - 100,
+          align: 'justify',
+        }
+      );
+
+    // Closing
+    doc.fontSize(11)
+      .font('Helvetica')
+      .text(
+        'We look forward to welcoming your child/ward to our school community and working together to ensure their academic success.',
+        50, yPosition + 90, {
+          width: doc.page.width - 100,
+          align: 'justify',
+        }
+      );
+
+    doc.text('Congratulations once again!', 50, yPosition + 130);
+
+    // Principal's signature section
+    doc.fontSize(11)
+      .font('Helvetica')
+      .text('Yours faithfully,', 50, yPosition + 170);
+
+    // Signature placeholder
+    doc.fontSize(10)
+      .font('Helvetica-Oblique')
+      .text('[Principal\'s Signature]', 50, yPosition + 210);
+
+    doc.fontSize(11)
+      .font('Helvetica-Bold')
+      .text('Rev. Fr. [Principal\'s Name]', 50, yPosition + 230);
+
+    doc.fontSize(10)
+      .font('Helvetica')
+      .text('Principal', 50, yPosition + 245);
+
+    // School stamp placeholder
+    doc.fontSize(10)
+      .font('Helvetica-Oblique')
+      .text('[SCHOOL OFFICIAL STAMP]', 350, yPosition + 210, {
+        align: 'center',
+        width: 150,
+      });
+
+    // Footer
+    doc.fontSize(8)
+      .font('Helvetica-Oblique')
+      .text('This is an official document from St. Raphael\'s Secondary School, Ushongo', 50, doc.page.height - 50, {
+        align: 'center',
+        width: doc.page.width - 100,
+      });
+
+    // Finalize the PDF
+    doc.end();
   } catch (error) {
     res.status(500).json({
       success: false,

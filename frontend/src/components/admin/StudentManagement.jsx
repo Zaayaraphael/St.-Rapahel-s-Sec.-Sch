@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import axios from 'axios';
+import { API_ENDPOINTS } from '../../config/api';
 
 const StudentManagement = () => {
   const [students, setStudents] = useState([]);
@@ -20,7 +21,7 @@ const StudentManagement = () => {
 
   const fetchStudents = async () => {
     try {
-      const response = await axios.get('http://localhost:5000/api/admin/students', config);
+      const response = await axios.get(API_ENDPOINTS.admin.students, config);
       setStudents(response.data);
     } catch (error) {
       console.error('Error fetching students:', error);
@@ -29,7 +30,7 @@ const StudentManagement = () => {
 
   const fetchClasses = async () => {
     try {
-      const response = await axios.get('http://localhost:5000/api/admin/classes', config);
+      const response = await axios.get(API_ENDPOINTS.admin.classes, config);
       setClasses(response.data);
     } catch (error) {
       console.error('Error fetching classes:', error);
@@ -43,11 +44,11 @@ const StudentManagement = () => {
 
     try {
       if (editingStudent) {
-        await axios.put(`http://localhost:5000/api/admin/students/${editingStudent._id}`, formData, config);
+        await axios.put(`${API_ENDPOINTS.admin.students}/${editingStudent._id}`, formData, config);
         setMessage('Student updated successfully');
         setCredentials(null);
       } else {
-        const response = await axios.post('http://localhost:5000/api/admin/students', formData, config);
+        const response = await axios.post(API_ENDPOINTS.admin.students, formData, config);
         setMessage('Student registered successfully');
         setCredentials(response.data.credentials);
       }
@@ -72,7 +73,7 @@ const StudentManagement = () => {
     if (!confirm('Are you sure you want to delete this student?')) return;
     setLoading(true);
     try {
-      await axios.delete(`http://localhost:5000/api/admin/students/${id}`, config);
+      await axios.delete(`${API_ENDPOINTS.admin.students}/${id}`, config);
       setMessage('Student deleted successfully');
       fetchStudents();
     } catch (error) {
