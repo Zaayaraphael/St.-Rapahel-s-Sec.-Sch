@@ -26,45 +26,55 @@ const TaskAssignment = () => {
   const fetchTasks = async () => {
     try {
       const response = await axios.get(API_ENDPOINTS.exam.tasks || `${API_ENDPOINTS.exam.scores.replace('/scores', '/tasks')}`, config);
-      setTasks(response.data);
+      const d = response.data;
+      setTasks(Array.isArray(d) ? d : Array.isArray(d?.data) ? d.data : []);
     } catch (error) {
       console.error('Error fetching tasks:', error);
+      setTasks([]);
     }
   };
 
   const fetchStaff = async () => {
     try {
       const response = await axios.get(API_ENDPOINTS.admin.staff, config);
-      setStaff(response.data);
+      const d = response.data;
+      setStaff(Array.isArray(d) ? d : Array.isArray(d?.data) ? d.data : []);
     } catch (error) {
       console.error('Error fetching staff:', error);
+      setStaff([]);
     }
   };
 
   const fetchSessions = async () => {
     try {
       const response = await axios.get(API_ENDPOINTS.admin.sessions, config);
-      setSessions(response.data);
+      const d = response.data;
+      setSessions(Array.isArray(d) ? d : Array.isArray(d?.data) ? d.data : []);
     } catch (error) {
       console.error('Error fetching sessions:', error);
+      setSessions([]);
     }
   };
 
   const fetchClasses = async () => {
     try {
       const response = await axios.get(API_ENDPOINTS.admin.classes, config);
-      setClasses(response.data);
+      const d = response.data;
+      setClasses(Array.isArray(d) ? d : Array.isArray(d?.data) ? d.data : []);
     } catch (error) {
       console.error('Error fetching classes:', error);
+      setClasses([]);
     }
   };
 
   const fetchSubjects = async () => {
     try {
       const response = await axios.get(API_ENDPOINTS.admin.subjects, config);
-      setSubjects(response.data);
+      const d = response.data;
+      setSubjects(Array.isArray(d) ? d : Array.isArray(d?.data) ? d.data : []);
     } catch (error) {
       console.error('Error fetching subjects:', error);
+      setSubjects([]);
     }
   };
 
@@ -134,34 +144,38 @@ const TaskAssignment = () => {
 
       {/* Task Assignment Modal */}
       {showModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg p-6 max-w-md w-full max-h-[90vh] overflow-y-auto">
-            <h3 className="text-lg font-semibold mb-4">Assign Task</h3>
-            <form onSubmit={handleSubmit} className="space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4"
+          style={{ backgroundColor: 'rgba(0,0,0,0.45)' }}
+          onClick={(e) => { if (e.target === e.currentTarget) { setShowModal(false); setSelectedTaskType(''); } }}>
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+            {/* Modal header */}
+            <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
+              <h3 className="text-lg font-bold text-gray-900">Assign New Task</h3>
+              <button onClick={() => { setShowModal(false); setSelectedTaskType(''); }}
+                className="w-8 h-8 flex items-center justify-center rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition text-xl leading-none">
+                &times;
+              </button>
+            </div>
+
+            <form onSubmit={handleSubmit} className="px-6 py-5 space-y-5">
               <div>
-                <label className="block text-sm font-medium text-gray-700">Staff *</label>
-                <select
-                  name="staffId"
-                  required
-                  className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-md"
-                >
-                  <option value="">Select Staff</option>
+                <label className="block text-sm font-semibold text-gray-700 mb-1.5">Staff Member *</label>
+                <select name="staffId" required
+                  className="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-400 focus:border-transparent">
+                  <option value="">— Select Staff —</option>
                   {staff.map((s) => (
                     <option key={s._id} value={s._id}>
-                      {s.firstName} {s.lastName} - {s.role}
+                      {s.userId?.firstName} {s.userId?.lastName} — {s.userId?.role?.replace('_', ' ')}
                     </option>
                   ))}
                 </select>
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700">Session *</label>
-                <select
-                  name="sessionId"
-                  required
-                  className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-md"
-                >
-                  <option value="">Select Session</option>
+                <label className="block text-sm font-semibold text-gray-700 mb-1.5">Session *</label>
+                <select name="sessionId" required
+                  className="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-400 focus:border-transparent">
+                  <option value="">— Select Session —</option>
                   {sessions.map((s) => (
                     <option key={s._id} value={s._id}>{s.name}</option>
                   ))}
@@ -169,13 +183,10 @@ const TaskAssignment = () => {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700">Term *</label>
-                <select
-                  name="termId"
-                  required
-                  className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-md"
-                >
-                  <option value="">Select Term</option>
+                <label className="block text-sm font-semibold text-gray-700 mb-1.5">Term *</label>
+                <select name="termId" required
+                  className="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-400 focus:border-transparent">
+                  <option value="">— Select Term —</option>
                   {sessions.flatMap(s => s.terms || []).map((t) => (
                     <option key={t._id} value={t._id}>{t.name}</option>
                   ))}
@@ -183,13 +194,10 @@ const TaskAssignment = () => {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700">Class *</label>
-                <select
-                  name="classId"
-                  required
-                  className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-md"
-                >
-                  <option value="">Select Class</option>
+                <label className="block text-sm font-semibold text-gray-700 mb-1.5">Class *</label>
+                <select name="classId" required
+                  className="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-400 focus:border-transparent">
+                  <option value="">— Select Class —</option>
                   {classes.map((c) => (
                     <option key={c._id} value={c._id}>{c.name}</option>
                   ))}
@@ -197,15 +205,11 @@ const TaskAssignment = () => {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700">Task Type *</label>
-                <select
-                  name="taskType"
-                  required
-                  value={selectedTaskType}
+                <label className="block text-sm font-semibold text-gray-700 mb-1.5">Task Type *</label>
+                <select name="taskType" required value={selectedTaskType}
                   onChange={(e) => setSelectedTaskType(e.target.value)}
-                  className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-md"
-                >
-                  <option value="">Select Task Type</option>
+                  className="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-400 focus:border-transparent">
+                  <option value="">— Select Task Type —</option>
                   <option value="Score_Upload">Score Upload</option>
                   <option value="Rating">Rating</option>
                   <option value="Class_Teacher_Comment">Class Teacher Comment</option>
@@ -215,13 +219,10 @@ const TaskAssignment = () => {
 
               {selectedTaskType === 'Score_Upload' && (
                 <div>
-                  <label className="block text-sm font-medium text-gray-700">Subject *</label>
-                  <select
-                    name="subjectId"
-                    required
-                    className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-md"
-                  >
-                    <option value="">Select Subject</option>
+                  <label className="block text-sm font-semibold text-gray-700 mb-1.5">Subject *</label>
+                  <select name="subjectId" required
+                    className="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-400 focus:border-transparent">
+                    <option value="">— Select Subject —</option>
                     {subjects.map((subj) => (
                       <option key={subj._id} value={subj._id}>{subj.name}</option>
                     ))}
@@ -229,22 +230,14 @@ const TaskAssignment = () => {
                 </div>
               )}
 
-              <div className="flex gap-4">
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:bg-gray-400"
-                >
-                  Assign Task
+              <div className="flex gap-3 pt-2 border-t border-gray-100">
+                <button type="submit" disabled={loading}
+                  className="flex-1 py-2.5 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 disabled:bg-gray-400 transition-colors">
+                  {loading ? 'Assigning...' : 'Assign Task'}
                 </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowModal(false);
-                    setSelectedTaskType('');
-                  }}
-                  className="flex-1 px-4 py-2 bg-gray-300 text-gray-700 rounded-md hover:bg-gray-400"
-                >
+                <button type="button"
+                  onClick={() => { setShowModal(false); setSelectedTaskType(''); }}
+                  className="flex-1 py-2.5 bg-gray-100 text-gray-700 font-semibold rounded-lg hover:bg-gray-200 transition-colors">
                   Cancel
                 </button>
               </div>
@@ -270,7 +263,7 @@ const TaskAssignment = () => {
             {tasks.map((task) => (
               <tr key={task._id}>
                 <td className="px-6 py-4 whitespace-nowrap">
-                  {task.staffId?.firstName} {task.staffId?.lastName}
+                  {task.staffId?.userId?.firstName || task.staffId?.firstName} {task.staffId?.userId?.lastName || task.staffId?.lastName}
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap">{task.taskType}</td>
                 <td className="px-6 py-4 whitespace-nowrap">{task.classId?.name}</td>

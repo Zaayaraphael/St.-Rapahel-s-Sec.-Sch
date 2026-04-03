@@ -29,7 +29,7 @@ const StudentPromotion = () => {
   const fetchClasses = async () => {
     try {
       const response = await axios.get(API_ENDPOINTS.admin.classes, config);
-      setClasses(response.data);
+      setClasses(Array.isArray(response.data) ? response.data : Array.isArray(response.data?.data) ? response.data.data : []);
     } catch (error) {
       console.error('Error fetching classes:', error);
     }
@@ -38,7 +38,7 @@ const StudentPromotion = () => {
   const fetchStudents = async () => {
     try {
       const response = await axios.get(API_ENDPOINTS.admission.studentsByClass(selectedClass), config);
-      setStudents(response.data);
+      setStudents(Array.isArray(response.data) ? response.data : Array.isArray(response.data?.data) ? response.data.data : []);
       setSelectedStudents([]);
     } catch (error) {
       console.error('Error fetching students:', error);
@@ -77,8 +77,8 @@ const StudentPromotion = () => {
     setLoading(true);
     try {
       await axios.post(API_ENDPOINTS.exam.promote, {
+        classId: selectedClass,
         studentIds: selectedStudents,
-        targetClassId: targetClass
       }, config);
       
       setMessage(`Successfully promoted ${selectedStudents.length} student(s)`);

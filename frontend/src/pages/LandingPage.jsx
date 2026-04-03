@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import axios from 'axios';
 import Navbar from '../components/Navbar';
 import BackgroundCarousel from '../components/BackgroundCarousel';
+import SchoolLogo, { LogoBadge } from '../components/SchoolLogo';
 import AnimatedCounter from '../components/AnimatedCounter';
 import PhotoGallery from '../components/PhotoGallery';
 import StaffProfiles from '../components/StaffProfiles';
@@ -31,10 +32,10 @@ const LandingPage = () => {
       ]);
 
       setLandingData({
-        info: infoRes.data,
-        gallery: galleryRes.data,
-        staff: staffRes.data,
-        statistics: statsRes.data,
+        info: infoRes.data?.data || infoRes.data,
+        gallery: galleryRes.data?.data || galleryRes.data,
+        staff: staffRes.data?.data || staffRes.data,
+        statistics: statsRes.data?.data || statsRes.data,
       });
     } catch (error) {
       console.error('Error fetching landing data:', error);
@@ -47,16 +48,16 @@ const LandingPage = () => {
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100">
-        <LoadingSpinner size="lg" message="Loading school information..." />
+        <LoadingSpinner size="lg" message="Loading..." />
       </div>
     );
   }
 
   // Static background images from public folder
   const backgroundImages = [
-    '/images/bg1.jpg',
-    '/images/bg2.jpg',
-    '/images/bg3.jpg',
+    '/images/bg1.jpeg',
+    '/images/bg2.jpeg',
+    '/images/bg3.jpeg',
   ];
   const schoolInfo = landingData?.info || {};
   const statistics = landingData?.statistics || {};
@@ -69,18 +70,26 @@ const LandingPage = () => {
       />
 
       {/* Hero Section with Background Carousel */}
-      <section className="relative h-screen flex items-center justify-center overflow-hidden">
+      <section className="relative flex items-center justify-center overflow-hidden" style={{ height: '100vh', paddingTop: '96px' }}>
         <BackgroundCarousel images={backgroundImages} />
-        <div className="relative z-10 text-center text-white px-4 sm:px-6 lg:px-8 max-w-5xl mx-auto animate-fade-in">
-          <div className="backdrop-blur-sm bg-black/20 rounded-2xl p-6 sm:p-8 md:p-10 lg:p-12 shadow-2xl">
-            <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl xl:text-7xl font-bold mb-4 sm:mb-6 leading-tight drop-shadow-lg">
-              {schoolInfo.schoolName || 'St. Patrick\'s Secondary School'}
+        <div className="relative z-10 text-center text-white px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto -mt-20">
+          <div className="bg-white/10 backdrop-blur-md border border-white/20 px-8 sm:px-12 md:px-16 py-10 sm:py-12 md:py-14">
+            {/* Big logo badge */}
+            <div className="flex justify-center mb-6">
+              <div className="rounded-full bg-white/20 border-4 border-white/40 p-2 shadow-2xl">
+                <SchoolLogo size="hero" className="border-0 shadow-none" />
+                <LogoBadge size="hero" className="hidden" />
+              </div>
+            </div>
+            <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl xl:text-7xl font-extrabold mb-4 sm:mb-5 leading-tight tracking-tight drop-shadow-lg uppercase">
+              {schoolInfo.schoolName || "Raphael's Academy School"}
             </h1>
-            <p className="text-base sm:text-lg md:text-xl lg:text-2xl mb-3 sm:mb-4 font-medium drop-shadow-md">
-              {schoolInfo.address || 'Use-Ushongo, Benue State'}
+            <div className="w-20 h-1 bg-white/60 mx-auto mb-4 sm:mb-5" />
+            <p className="text-base sm:text-lg md:text-xl lg:text-2xl mb-2 sm:mb-3 font-medium drop-shadow-md tracking-wide">
+              {schoolInfo.address || 'Benue State, Nigeria'}
             </p>
-            <p className="text-sm sm:text-base md:text-lg lg:text-xl xl:text-2xl italic font-light drop-shadow-md">
-              {schoolInfo.motto || 'Excellence Through Knowledge'}
+            <p className="text-sm sm:text-base md:text-lg lg:text-xl italic font-light drop-shadow-md text-white/90">
+              {schoolInfo.motto || 'Excellence in Education'}
             </p>
           </div>
         </div>
@@ -149,15 +158,78 @@ const LandingPage = () => {
         </section>
       )}
 
-      {/* Footer */}
-      <footer className="bg-gradient-to-r from-blue-900 via-indigo-900 to-purple-900 text-white py-8 sm:py-10 md:py-12">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <p className="mb-2 text-sm sm:text-base md:text-lg font-medium">
-            &copy; {new Date().getFullYear()} St. Patrick's Secondary School, Use-Ushongo
-          </p>
-          <p className="text-xs sm:text-sm md:text-base text-blue-200">
-            All rights reserved
-          </p>
+      {/* ── Footer ── */}
+      <footer className="bg-gray-900 text-gray-300">
+        <div className="max-w-6xl mx-auto px-6 lg:px-10 py-14">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10 mb-12">
+
+            {/* Brand */}
+            <div className="lg:col-span-1">
+              <h3 className="text-white font-bold text-lg mb-3">Raphael's Academy</h3>
+              <p className="text-sm text-gray-400 leading-relaxed mb-4">
+                School<br />Benue State, Nigeria
+              </p>
+              <p className="text-xs text-blue-400 italic">Excellence in Education</p>
+            </div>
+
+            {/* Useful Links */}
+            <div>
+              <h4 className="text-white font-semibold text-sm uppercase tracking-wider mb-4">Useful Links</h4>
+              <ul className="space-y-2.5 text-sm">
+                <li><a href="#" className="hover:text-white transition-colors">Home</a></li>
+                <li><a href="#staff" className="hover:text-white transition-colors">Our Staff</a></li>
+                <li><a href="#contact" className="hover:text-white transition-colors">Contact Us</a></li>
+                <li><button onClick={() => setShowAdmissionModal(true)} className="hover:text-white transition-colors">Apply for Admission</button></li>
+                <li><button onClick={() => setShowJobModal(true)} className="hover:text-white transition-colors">Job Vacancies</button></li>
+              </ul>
+            </div>
+
+            {/* Student Portal */}
+            <div>
+              <h4 className="text-white font-semibold text-sm uppercase tracking-wider mb-4">Student Portal</h4>
+              <ul className="space-y-2.5 text-sm">
+                <li><span className="text-gray-400">View Results</span></li>
+                <li><span className="text-gray-400">Check Timetable</span></li>
+                <li><span className="text-gray-400">Attendance Record</span></li>
+                <li><span className="text-gray-400">Exam Timetable</span></li>
+              </ul>
+              <p className="text-xs text-gray-500 mt-3">Login required to access portal</p>
+            </div>
+
+            {/* Contact */}
+            <div>
+              <h4 className="text-white font-semibold text-sm uppercase tracking-wider mb-4">Contact Us</h4>
+              <ul className="space-y-3 text-sm">
+                <li className="flex items-start gap-2">
+                  <span className="mt-0.5">📍</span>
+                  <span>Benue State, Nigeria</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <span>📞</span>
+                  <span>+234 XXX XXX XXXX</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <span>✉️</span>
+                  <span>info@stpatricks.edu.ng</span>
+                </li>
+                <li className="flex items-start gap-2 pt-2 border-t border-gray-800">
+                  <span>🕐</span>
+                  <div>
+                    <p className="text-gray-300 font-medium mb-0.5">Office Hours</p>
+                    <p className="text-gray-400">Mon – Fri: 8:00 AM – 4:00 PM</p>
+                    <p className="text-gray-400">Saturday: 9:00 AM – 1:00 PM</p>
+                    <p className="text-gray-500 text-xs mt-1">Closed on Sundays & Public Holidays</p>
+                  </div>
+                </li>
+              </ul>
+            </div>
+          </div>
+
+          {/* Bottom bar */}
+          <div className="border-t border-gray-800 pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-gray-500">
+            <p>&copy; {new Date().getFullYear()} Raphael's Academy School. All rights reserved.</p>
+            
+          </div>
         </div>
       </footer>
 

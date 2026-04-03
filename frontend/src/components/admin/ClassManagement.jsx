@@ -10,8 +10,6 @@ const ClassManagement = () => {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
 
-  const validClassNames = ['JSS 1', 'JSS 2', 'JSS 3', 'SS 1', 'SS 2', 'SS 3'];
-
   const token = localStorage.getItem('token');
   const config = { headers: { Authorization: `Bearer ${token}` } };
 
@@ -22,7 +20,7 @@ const ClassManagement = () => {
   const fetchClasses = async () => {
     try {
       const response = await axios.get(API_ENDPOINTS.admin.classes, config);
-      setClasses(response.data);
+      setClasses(Array.isArray(response.data) ? response.data : Array.isArray(response.data?.data) ? response.data.data : []);
     } catch (error) {
       console.error('Error fetching classes:', error);
     }
@@ -99,39 +97,47 @@ const ClassManagement = () => {
 
       {/* Create/Edit Form */}
       {showForm && (
-        <div className="bg-white p-6 rounded-lg shadow">
-          <h3 className="text-lg font-semibold mb-4">
-            {editingClass ? 'Edit Class' : 'Create New Class'}
-          </h3>
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700">Class Name *</label>
-              <select
+        <div className="bg-white shadow">
+          <div className="bg-blue-700 px-6 py-4">
+            <h3 className="text-base font-bold text-white tracking-wide">
+              {editingClass ? 'Edit Class' : 'Create New Class'}
+            </h3>
+          </div>
+          <form onSubmit={handleSubmit} className="px-6 py-6">
+            <div className="max-w-sm">
+              <label className="block text-xs font-medium text-gray-600 mb-1 uppercase tracking-wide">
+                Class Name<span className="text-red-500 ml-0.5">*</span>
+              </label>
+              <input
+                type="text"
                 value={className}
                 onChange={(e) => setClassName(e.target.value)}
+                placeholder="e.g. JSS 1A, SS 2B, Basic 7C"
                 required
-                className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-md"
-              >
-                <option value="">Select Class</option>
-                {validClassNames.map((name) => (
-                  <option key={name} value={name}>{name}</option>
-                ))}
-              </select>
+                className="w-full px-3 py-2.5 border border-gray-300 text-sm bg-white text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-blue-400 hover:border-gray-400 transition-colors"
+              />
             </div>
-            <div className="flex gap-4">
-              <button
-                type="submit"
-                disabled={loading}
-                className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:bg-gray-400"
-              >
-                {editingClass ? 'Update Class' : 'Create Class'}
-              </button>
-              <button
-                type="button"
-                onClick={handleCancel}
-                className="px-4 py-2 bg-gray-300 text-gray-700 rounded-md hover:bg-gray-400"
-              >
+            <div className="flex items-center justify-end gap-3 mt-6 pt-5 border-t border-gray-200">
+              <button type="button" onClick={handleCancel}
+                className="flex items-center gap-2 px-6 py-2.5 border border-red-400 text-sm text-red-600 hover:bg-red-50 transition-colors font-medium">
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
                 Cancel
+              </button>
+              <button type="submit" disabled={loading}
+                className="flex items-center gap-2 px-7 py-2.5 bg-green-600 hover:bg-green-700 text-white text-sm font-medium transition-colors disabled:opacity-50">
+                {loading ? (
+                  <svg className="animate-spin h-4 w-4" fill="none" viewBox="0 0 24 24">
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                  </svg>
+                ) : (
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                  </svg>
+                )}
+                {loading ? 'Saving...' : editingClass ? 'Update Class' : 'Create Class'}
               </button>
             </div>
           </form>

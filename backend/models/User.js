@@ -38,6 +38,12 @@ const userSchema = new mongoose.Schema(
     photo: {
       type: String,
     },
+    resetPasswordToken: {
+      type: String,
+    },
+    resetPasswordExpire: {
+      type: Date,
+    },
   },
   {
     timestamps: true,

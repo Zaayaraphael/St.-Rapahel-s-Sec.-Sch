@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react';
 import axios from 'axios';
-import { API_ENDPOINTS } from '../../config/api';
+import { API_ENDPOINTS, getAuthConfig } from '../../config/api';
 
-const ClassTeacherComments = () => {
+const ClassTeacherComments = ({ teacherMode = false, preselectedTask = null }) => {
   const [sessions, setSessions] = useState([]);
   const [classes, setClasses] = useState([]);
   const [students, setStudents] = useState([]);
@@ -18,22 +18,36 @@ const ClassTeacherComments = () => {
   const config = { headers: { Authorization: `Bearer ${token}` } };
 
   useEffect(() => {
-    fetchSessions();
-    fetchClasses();
-  }, []);
+    if (teacherMode && preselectedTask) {
+      setSelectedSession(preselectedTask.sessionId?._id || '');
+      setSelectedTerm(preselectedTask.termId?._id || '');
+      setSelectedClass(preselectedTask.classId?._id || '');
+    } else {
+      fetchSessions();
+      fetchClasses();
+    }
+  }, [teacherMode, preselectedTask]);
 
+  // Auto-load students in teacher mode
   useEffect(() => {
-    if (selectedClass && selectedTerm && selectedSession) {
+    if (teacherMode && preselectedTask && selectedSession && selectedTerm && selectedClass) {
       fetchStudents();
-      fetchExistingComments();
-      fetchStudentAverages();
+    }
+  }, [selectedSession, selectedTerm, selectedClass]);
+
+  // Reset in non-teacher mode
+  useEffect(() => {
+    if (!teacherMode) {
+      setStudents([]);
+      setComments({});
+      setAverages({});
     }
   }, [selectedClass, selectedTerm, selectedSession]);
 
   const fetchSessions = async () => {
     try {
       const response = await axios.get(API_ENDPOINTS.admin.sessions, config);
-      setSessions(response.data);
+      setSessions(Array.isArray(response.data) ? response.data : Array.isArray(response.data?.data) ? response.data.data : []);
     } catch (error) {
       console.error('Error fetching sessions:', error);
     }
@@ -42,7 +56,7 @@ const ClassTeacherComments = () => {
   const fetchClasses = async () => {
     try {
       const response = await axios.get(API_ENDPOINTS.admin.classes, config);
-      setClasses(response.data);
+      setClasses(Array.isArray(response.data) ? response.data : Array.isArray(response.data?.data) ? response.data.data : []);
     } catch (error) {
       console.error('Error fetching classes:', error);
     }
@@ -51,7 +65,12 @@ const ClassTeacherComments = () => {
   const fetchStudents = async () => {
     try {
       const response = await axios.get(API_ENDPOINTS.admission.studentsByClass(selectedClass), config);
-      setStudents(response.data);
+      const list = Array.isArray(response.data) ? response.data : Array.isArray(response.data?.data) ? response.data.data : [];
+      setStudents(list);
+      if (list.length > 0) {
+        await fetchExistingComments();
+        await fetchStudentAverages(list);
+      }
     } catch (error) {
       console.error('Error fetching students:', error);
     }
@@ -64,7 +83,8 @@ const ClassTeacherComments = () => {
         config
       );
       const existingComments = {};
-      response.data.forEach(comment => {
+      const list = response.data?.data?.students || response.data?.students || [];
+      list.forEach(comment => {
         existingComments[comment.studentId] = comment.comment || '';
       });
       setComments(existingComments);
@@ -112,7 +132,12 @@ const ClassTeacherComments = () => {
         comment: comments[student._id] || ''
       }));
 
-      await axios.post(API_ENDPOINTS.exam.comments, { comments: commentsData }, config);
+      await axios.post(teacherMode ? API_ENDPOINTS.teacher.comments : API_ENDPOINTS.exam.comments, { 
+        comments: commentsData,
+        classId: selectedClass,
+        sessionId: selectedSession,
+        termId: selectedTerm,
+      }, config);
       setMessage('Comments saved successfully');
     } catch (error) {
       setMessage('Error saving comments: ' + (error.response?.data?.message || error.message));
@@ -160,7 +185,8 @@ const ClassTeacherComments = () => {
         </div>
       )}
 
-      {/* Selection Form */}
+      {/* Selection Form - Hidden in teacher mode */}
+      {!(teacherMode && preselectedTask) && (
       <div className="bg-white p-6 rounded-lg shadow">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div>
@@ -205,70 +231,78 @@ const ClassTeacherComments = () => {
             </select>
           </div>
         </div>
+
+        {/* Load Students Button */}
+        <div className="mt-5 flex items-center gap-4">
+          <button
+            onClick={fetchStudents}
+            disabled={!selectedSession || !selectedTerm || !selectedClass}
+            className="px-6 py-2.5 bg-blue-600 text-white font-semibold rounded-md hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors flex items-center gap-2"
+          >
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+            Load Students
+          </button>
+          {(!selectedSession || !selectedTerm || !selectedClass) && (
+            <p className="text-sm text-gray-500">Select session, term and class to load students</p>
+          )}
+        </div>
       </div>
+      )}
 
       {/* Comments Section */}
       {students.length > 0 && (
         <div className="bg-white rounded-lg shadow">
-          <div className="flex justify-between items-center p-6 border-b">
-            <h3 className="text-lg font-semibold">Student Comments</h3>
-            <button
-              onClick={handleSave}
-              disabled={loading}
-              className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:bg-gray-400"
-            >
-              {loading ? 'Saving...' : 'Save Comments'}
-            </button>
+          <div className="px-6 py-4 border-b border-gray-100">
+            <h3 className="text-lg font-semibold text-gray-800">Student Comments</h3>
+            <p className="text-sm text-gray-500 mt-0.5">Enter a comment for each student based on their performance</p>
           </div>
           
-          <div className="p-6 space-y-6">
+          <div className="p-6 space-y-8">
             {students.map((student) => {
               const average = averages[student._id] || 0;
               const performanceLevel = getPerformanceLevel(average);
               const suggestedComment = getSuggestedComment(average);
               
               return (
-                <div key={student._id} className="border border-gray-200 rounded-lg p-4">
-                  <div className="flex justify-between items-start mb-4">
+                <div key={student._id} className="border border-gray-200 rounded-xl p-5 hover:border-blue-200 transition-colors">
+                  <div className="flex flex-wrap justify-between items-start gap-3 mb-4">
                     <div>
-                      <h4 className="text-lg font-medium text-gray-900">
-                        {student.firstName} {student.lastName}
+                      <h4 className="text-base font-semibold text-gray-900">
+                        {student.userId?.firstName || student.firstName} {student.userId?.lastName || student.lastName}
                       </h4>
-                      <p className="text-sm text-gray-600">{student.studentId}</p>
+                      <p className="text-sm text-gray-500 mt-0.5">{student.studentId}</p>
                     </div>
-                    <div className={`px-3 py-1 rounded-full text-sm font-medium ${getAverageColor(average)}`}>
-                      Average: {average.toFixed(1)}% ({performanceLevel})
+                    <div className={`px-3 py-1.5 rounded-full text-sm font-medium ${getAverageColor(average)}`}>
+                      {average.toFixed(1)}% — {performanceLevel}
                     </div>
                   </div>
 
-                  <div className="mb-3">
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                      Class Teacher Comment
-                    </label>
-                    <div className="mb-2">
-                      <button
-                        type="button"
-                        onClick={() => handleCommentChange(student._id, suggestedComment)}
-                        className="text-xs text-blue-600 hover:text-blue-800 underline"
-                      >
-                        Use suggested comment based on performance
-                      </button>
-                    </div>
-                    <textarea
-                      value={comments[student._id] || ''}
-                      onChange={(e) => handleCommentChange(student._id, e.target.value)}
-                      placeholder={`Enter comment for ${student.firstName}... (Suggested: ${suggestedComment})`}
-                      rows={3}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                    />
+                  <div className="mb-2">
+                    <button type="button"
+                      onClick={() => handleCommentChange(student._id, suggestedComment)}
+                      className="text-xs text-blue-600 hover:text-blue-800 underline">
+                      Use suggested comment
+                    </button>
                   </div>
-
-                  <div className="text-xs text-gray-500">
-                    <strong>Suggested comment:</strong> {suggestedComment}
-                  </div>
+                  <textarea
+                    value={comments[student._id] || ''}
+                    onChange={(e) => handleCommentChange(student._id, e.target.value)}
+                    placeholder={suggestedComment}
+                    rows={3}
+                    className="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
+                  />
                 </div>
               );
             })}
+          </div>
+
+          <div className="px-6 py-5 border-t border-gray-100 bg-gray-50 flex justify-end">
+            <button onClick={handleSave} disabled={loading}
+              className="px-8 py-2.5 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 disabled:bg-gray-400 transition-colors shadow-sm">
+              {loading ? 'Saving...' : '💾 Save Comments'}
+            </button>
           </div>
         </div>
       )}

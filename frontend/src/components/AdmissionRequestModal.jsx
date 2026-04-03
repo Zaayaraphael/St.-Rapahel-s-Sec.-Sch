@@ -1,10 +1,32 @@
 import { useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, Controller } from 'react-hook-form';
 import axios from 'axios';
 import { API_ENDPOINTS } from '../config/api';
+import DatePicker from './ui/DatePicker';
+
+const inp =
+  'w-full px-4 py-3.5 border border-gray-300 text-sm bg-white text-gray-800 placeholder:text-gray-500 focus:outline-none focus:border-blue-600 transition-colors';
+
+const Section = ({ part, title, children }) => (
+  <div className="bg-white border border-gray-200 mb-6">
+    <div className="px-8 pt-5 pb-4 border-b border-gray-100">
+      <h3 className="text-sm font-bold text-gray-800">Part {part}. {title}</h3>
+    </div>
+    <div className="px-8 py-6">
+      {children}
+    </div>
+  </div>
+);
+
+const Spinner = () => (
+  <svg className="animate-spin h-4 w-4" fill="none" viewBox="0 0 24 24">
+    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+  </svg>
+);
 
 const AdmissionRequestModal = ({ isOpen, onClose }) => {
-  const { register, handleSubmit, formState: { errors }, reset } = useForm();
+  const { register, handleSubmit, control, reset } = useForm();
   const [success, setSuccess] = useState(false);
   const [referenceNumber, setReferenceNumber] = useState('');
   const [error, setError] = useState('');
@@ -13,7 +35,6 @@ const AdmissionRequestModal = ({ isOpen, onClose }) => {
   const onSubmit = async (data) => {
     setLoading(true);
     setError('');
-    
     try {
       const response = await axios.post(API_ENDPOINTS.landing.admissionRequest, data);
       setReferenceNumber(response.data.referenceNumber);
@@ -37,156 +58,129 @@ const AdmissionRequestModal = ({ isOpen, onClose }) => {
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 overflow-y-auto">
-      <div className="bg-white rounded-lg p-8 max-w-2xl w-full mx-4 my-8">
-        <div className="flex justify-between items-center mb-6">
-          <h2 className="text-2xl font-bold text-gray-800">Admission Request</h2>
-          <button
-            onClick={handleClose}
-            className="text-gray-500 hover:text-gray-700 text-2xl"
-          >
-            &times;
-          </button>
-        </div>
+    <div className="fixed inset-0 z-50 flex flex-col bg-black/60">
+      <div className="flex-1 overflow-y-auto">
+        <div className="min-h-full flex flex-col">
 
-        {success ? (
-          <div className="text-center py-8">
-            <div className="text-green-600 text-5xl mb-4">✓</div>
-            <h3 className="text-xl font-bold text-gray-800 mb-2">
-              Request Submitted Successfully!
-            </h3>
-            <p className="text-gray-600 mb-4">
-              Your reference number is: <span className="font-bold">{referenceNumber}</span>
-            </p>
-            <p className="text-gray-600 mb-6">
-              Please keep this reference number for future correspondence.
-            </p>
-            <button
-              onClick={handleClose}
-              className="bg-blue-600 text-white px-6 py-2 rounded-md hover:bg-blue-700"
-            >
-              Close
+          {/* Header */}
+          <div className="bg-blue-600 px-8 py-5 text-center relative flex-shrink-0">
+            <h2 className="text-base font-bold text-white uppercase tracking-wider">ADMISSION REQUEST FORM</h2>
+            <p className="text-blue-200 text-xs mt-1">Complete all sections to apply for admission at Raphael's Academy School</p>
+            <button onClick={handleClose}
+              className="absolute right-5 top-1/2 -translate-y-1/2 text-blue-200 hover:text-white p-2 hover:bg-blue-500 transition-colors">
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+              </svg>
             </button>
           </div>
-        ) : (
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-gray-700 mb-2">Student Name *</label>
-                <input
-                  type="text"
-                  {...register('studentName', { required: 'Student name is required' })}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                />
-                {errors.studentName && (
-                  <p className="text-red-500 text-sm mt-1">{errors.studentName.message}</p>
+
+          {/* Body */}
+          <div className="flex-1 bg-gray-100 px-8 py-7">
+
+            {success ? (
+              <div className="bg-white flex flex-col items-center justify-center py-24 text-center px-8">
+                <div className="w-14 h-14 bg-green-100 rounded-full flex items-center justify-center mb-4">
+                  <svg className="w-7 h-7 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                  </svg>
+                </div>
+                <h3 className="text-lg font-bold text-gray-900 mb-2">Request Submitted!</h3>
+                <p className="text-gray-500 text-sm mb-2">Your reference number is:</p>
+                <div className="bg-blue-50 border border-blue-200 text-blue-800 font-mono font-bold text-lg px-8 py-3 mb-6">
+                  {referenceNumber}
+                </div>
+                <p className="text-xs text-gray-400 mb-8">Keep this number for future correspondence.</p>
+                <button onClick={handleClose}
+                  className="px-8 py-2.5 border border-gray-300 text-sm text-gray-700 hover:bg-gray-50 transition-colors">
+                  Close
+                </button>
+              </div>
+            ) : (
+              <>
+                {/* Part A — Student */}
+                <Section part="A" title="Student Information">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-5 gap-y-4">
+                    <input className={inp} placeholder="Student Full Name*"
+                      {...register('studentName', { required: true })} />
+                    <Controller name="dateOfBirth" control={control} rules={{ required: true }}
+                      render={({ field }) => (
+                        <DatePicker value={field.value} onChange={field.onChange}
+                          placeholder="Date of Birth*" maxDate={new Date()} />
+                      )} />
+                    <select className={inp} {...register('gender')}>
+                      <option value="">-Select Gender-</option>
+                      <option>Male</option>
+                      <option>Female</option>
+                    </select>
+
+                    <select className={inp} {...register('classApplyingFor', { required: true })}>
+                      <option value="">-Class Applying For-</option>
+                      <option>JSS 1</option><option>JSS 2</option><option>JSS 3</option>
+                      <option>SS 1</option><option>SS 2</option><option>SS 3</option>
+                    </select>
+                    <input className={`${inp} sm:col-span-2`} placeholder="Previous School*"
+                      {...register('previousSchool', { required: true })} />
+                  </div>
+                </Section>
+
+                {/* Part B — Parent */}
+                <Section part="B" title="Parent / Guardian Information">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-5 gap-y-4">
+                    <input className={`${inp} sm:col-span-2`} placeholder="Parent / Guardian Full Name*"
+                      {...register('parentName', { required: true })} />
+                    <select className={inp} {...register('relationship')}>
+                      <option value="">-Relationship to Student-</option>
+                      <option>Father</option>
+                      <option>Mother</option>
+                      <option>Guardian</option>
+                      <option>Other</option>
+                    </select>
+
+                    <input type="tel" className={inp} placeholder="Phone Number*"
+                      {...register('parentPhone', { required: true })} />
+                    <input type="email" className={inp} placeholder="Email Address*"
+                      {...register('parentEmail', {
+                        required: true,
+                        pattern: { value: /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i }
+                      })} />
+                    <input className={inp} placeholder="Home Address"
+                      {...register('homeAddress')} />
+                  </div>
+                </Section>
+
+                {error && (
+                  <div className="mb-5 bg-red-50 border border-red-200 text-red-700 px-4 py-3 text-sm">
+                    {error}
+                  </div>
                 )}
-              </div>
 
-              <div>
-                <label className="block text-gray-700 mb-2">Date of Birth *</label>
-                <input
-                  type="date"
-                  {...register('dateOfBirth', { required: 'Date of birth is required' })}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                />
-                {errors.dateOfBirth && (
-                  <p className="text-red-500 text-sm mt-1">{errors.dateOfBirth.message}</p>
-                )}
-              </div>
-
-              <div>
-                <label className="block text-gray-700 mb-2">Parent Name *</label>
-                <input
-                  type="text"
-                  {...register('parentName', { required: 'Parent name is required' })}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                />
-                {errors.parentName && (
-                  <p className="text-red-500 text-sm mt-1">{errors.parentName.message}</p>
-                )}
-              </div>
-
-              <div>
-                <label className="block text-gray-700 mb-2">Parent Phone *</label>
-                <input
-                  type="tel"
-                  {...register('parentPhone', { required: 'Parent phone is required' })}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                />
-                {errors.parentPhone && (
-                  <p className="text-red-500 text-sm mt-1">{errors.parentPhone.message}</p>
-                )}
-              </div>
-
-              <div>
-                <label className="block text-gray-700 mb-2">Parent Email *</label>
-                <input
-                  type="email"
-                  {...register('parentEmail', { required: 'Parent email is required' })}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                />
-                {errors.parentEmail && (
-                  <p className="text-red-500 text-sm mt-1">{errors.parentEmail.message}</p>
-                )}
-              </div>
-
-              <div>
-                <label className="block text-gray-700 mb-2">Class Applying For *</label>
-                <select
-                  {...register('classApplyingFor', { required: 'Class is required' })}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                >
-                  <option value="">Select Class</option>
-                  <option value="JSS 1">JSS 1</option>
-                  <option value="JSS 2">JSS 2</option>
-                  <option value="JSS 3">JSS 3</option>
-                  <option value="SS 1">SS 1</option>
-                  <option value="SS 2">SS 2</option>
-                  <option value="SS 3">SS 3</option>
-                </select>
-                {errors.classApplyingFor && (
-                  <p className="text-red-500 text-sm mt-1">{errors.classApplyingFor.message}</p>
-                )}
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-gray-700 mb-2">Previous School *</label>
-              <input
-                type="text"
-                {...register('previousSchool', { required: 'Previous school is required' })}
-                className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-              />
-              {errors.previousSchool && (
-                <p className="text-red-500 text-sm mt-1">{errors.previousSchool.message}</p>
-              )}
-            </div>
-
-            {error && (
-              <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded">
-                {error}
-              </div>
+                {/* Actions */}
+                <div className="flex items-center justify-center gap-5 py-4">
+                  <button type="button" onClick={handleClose}
+                    className="flex items-center gap-2 px-8 py-3 border border-gray-400 text-sm text-gray-700 hover:bg-gray-200 transition-colors">
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    disabled={loading}
+                    onClick={handleSubmit(onSubmit)}
+                    className="flex items-center gap-2 px-8 py-3 bg-green-600 hover:bg-green-700 text-white text-sm font-medium transition-colors disabled:opacity-50">
+                    {loading ? <Spinner /> : (
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                      </svg>
+                    )}
+                    {loading ? 'Submitting...' : 'Submit Request'}
+                  </button>
+                </div>
+              </>
             )}
+          </div>
 
-            <div className="flex gap-4">
-              <button
-                type="button"
-                onClick={handleClose}
-                className="flex-1 bg-gray-300 text-gray-700 py-2 rounded-md hover:bg-gray-400 transition"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={loading}
-                className="flex-1 bg-blue-600 text-white py-2 rounded-md hover:bg-blue-700 transition disabled:bg-blue-300"
-              >
-                {loading ? 'Submitting...' : 'Submit Request'}
-              </button>
-            </div>
-          </form>
-        )}
+        </div>
       </div>
     </div>
   );

@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import axios from 'axios';
+import { API_ENDPOINTS } from '../../config/api';
 
 const Analytics = () => {
   const [analytics, setAnalytics] = useState(null);
@@ -14,11 +15,24 @@ const Analytics = () => {
 
   const fetchAnalytics = async () => {
     try {
-      const response = await axios.get('http://localhost:5000/api/admin/analytics', config);
-      setAnalytics(response.data);
-      setLoading(false);
+      const response = await axios.get(API_ENDPOINTS.admin.analytics, config);
+      // Backend returns { success, data: { overview, pending, studentsByClass, staffByDepartment } }
+      const d = response.data?.data || response.data;
+      setAnalytics({
+        totalStudents:        d?.overview?.totalStudents        ?? d?.totalStudents        ?? 0,
+        totalStaff:           d?.overview?.totalStaff           ?? d?.totalStaff           ?? 0,
+        totalClasses:         d?.overview?.totalClasses         ?? d?.totalClasses         ?? 0,
+        totalSubjects:        d?.overview?.totalSubjects        ?? d?.totalSubjects        ?? 0,
+        activeSessions:       d?.overview?.activeSessions       ?? d?.activeSessions       ?? 0,
+        activeTerms:          d?.overview?.activeTerms          ?? d?.activeTerms          ?? 0,
+        pendingAdmissions:    d?.pending?.admissionRequests     ?? d?.pendingAdmissions    ?? 0,
+        pendingJobApplications: d?.pending?.jobApplications     ?? d?.pendingJobApplications ?? 0,
+        studentsByClass:      d?.studentsByClass  || [],
+        staffByRole:          d?.staffByDepartment || d?.staffByRole || [],
+      });
     } catch (error) {
       console.error('Error fetching analytics:', error);
+    } finally {
       setLoading(false);
     }
   };
@@ -98,24 +112,24 @@ const Analytics = () => {
         <div className="bg-white p-6 rounded-lg shadow">
           <h3 className="text-lg font-semibold mb-4">Students by Class</h3>
           <div className="space-y-2">
-            {analytics?.studentsByClass?.map((item) => (
+            {analytics?.studentsByClass?.length > 0 ? analytics.studentsByClass.map((item) => (
               <div key={item._id} className="flex justify-between items-center p-2 bg-gray-50 rounded">
-                <span className="font-medium">{item.className}</span>
+                <span className="font-medium">{item._id}</span>
                 <span className="text-gray-600">{item.count} students</span>
               </div>
-            ))}
+            )) : <p className="text-gray-400 text-sm">No data available</p>}
           </div>
         </div>
 
         <div className="bg-white p-6 rounded-lg shadow">
-          <h3 className="text-lg font-semibold mb-4">Staff by Role</h3>
+          <h3 className="text-lg font-semibold mb-4">Staff by Department</h3>
           <div className="space-y-2">
-            {analytics?.staffByRole?.map((item) => (
+            {analytics?.staffByRole?.length > 0 ? analytics.staffByRole.map((item) => (
               <div key={item._id} className="flex justify-between items-center p-2 bg-gray-50 rounded">
-                <span className="font-medium">{item.role}</span>
+                <span className="font-medium">{item._id || 'Unassigned'}</span>
                 <span className="text-gray-600">{item.count} staff</span>
               </div>
-            ))}
+            )) : <p className="text-gray-400 text-sm">No data available</p>}
           </div>
         </div>
       </div>

@@ -26,19 +26,22 @@ import {
 
 const router = express.Router();
 
-// All admission routes require authentication and Admission_Officer or Admin role
+// All admission routes require authentication
 router.use(authenticate);
+
+// Read-only student routes — accessible by all staff roles (Exam, Teacher, etc.)
+const allStaff = authorize('Admission_Officer', 'Admin', 'Exam_Officer', 'Teacher');
+router.get('/students/class/:classId', allStaff, getStudentsByClass);
+router.get('/students/search', allStaff, searchStudents);
+router.get('/students/graduated', allStaff, getGraduatedStudents);
+router.get('/students', allStaff, getAllStudents);
+router.get('/students/:id', allStaff, getStudentById);
+
+// Write operations — Admission_Officer and Admin only
 router.use(authorize('Admission_Officer', 'Admin'));
 
 // Student admission
 router.post('/students', upload.single('photo'), admitStudent);
-
-// Student management
-router.get('/students/search', searchStudents); // Must come before :id route
-router.get('/students/graduated', getGraduatedStudents); // Must come before :id route
-router.get('/students/class/:classId', getStudentsByClass); // Must come before general :id route
-router.get('/students', getAllStudents);
-router.get('/students/:id', getStudentById);
 router.put('/students/:id', upload.single('photo'), updateStudent);
 router.delete('/students/:id', deleteStudent);
 

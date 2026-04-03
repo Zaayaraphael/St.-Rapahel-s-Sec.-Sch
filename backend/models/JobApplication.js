@@ -14,7 +14,7 @@ const jobApplicationSchema = new mongoose.Schema(
       lowercase: true,
     },
     phoneNumber: {
-      type: String,
+      type: Number,
       required: [true, 'Phone number is required'],
       trim: true,
     },

@@ -128,7 +128,6 @@ router.get('/exam-timetable/:id', authorize('Admin', 'Exam_Officer', 'Teacher', 
 router.get('/exam-timetable/:id/pdf', authorize('Admin', 'Exam_Officer', 'Teacher', 'Student'), generateExamTimetablePDF);
 router.delete('/exam-timetable/:id', authorize('Admin', 'Exam_Officer'), deleteExamTimetable);
 
-export default router;
 // Task assignment routes
 router.post('/tasks', authorize('Admin', 'Exam_Officer'), assignTask);
 router.get('/tasks', authorize('Admin', 'Exam_Officer', 'Teacher'), getAllTasks);
@@ -136,3 +135,5 @@ router.get('/tasks/:id', authorize('Admin', 'Exam_Officer', 'Teacher'), getTaskB
 router.put('/tasks/:id', authorize('Admin', 'Exam_Officer'), updateTask);
 router.delete('/tasks/:id', authorize('Admin', 'Exam_Officer'), deleteTask);
 router.get('/tasks/teacher/:staffId', authorize('Admin', 'Exam_Officer', 'Teacher'), getTasksByTeacher);
+
+export default router;

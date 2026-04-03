@@ -16,7 +16,7 @@ const termSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
-    nurseryFees: {
+    /*nurseryFees: {
       type: Number,
       default: 0,
     },
@@ -31,7 +31,8 @@ const termSchema = new mongoose.Schema(
     primaryOtherCharges: {
       type: Number,
       default: 0,
-    },
+    }, 
+    */
     jssFees: {
       type: Number,
       default: 0,

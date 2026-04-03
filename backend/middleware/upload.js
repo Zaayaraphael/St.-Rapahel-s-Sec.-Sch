@@ -1,7 +1,7 @@
 import multer from 'multer';
 import path from 'path';
 import fs from 'fs';
-import { validateFileUpload, uploadRateLimit, securityLogger } from './security.js';
+import { validateFileUpload, securityLogger } from './security.js';
 
 // Ensure upload directories exist
 const uploadDirs = ['uploads/photos', 'uploads/gallery', 'uploads/cvs', 'uploads/backgrounds'];
@@ -157,10 +157,10 @@ export const upload = multer({
   fileFilter,
   limits: {
     fileSize: parseInt(process.env.MAX_FILE_SIZE) || 5 * 1024 * 1024, // 5MB default
-    files: 5, // Maximum 5 files per request
-    fields: 10, // Maximum 10 non-file fields
-    fieldNameSize: 50, // Maximum field name size
-    fieldSize: 1024 * 1024, // Maximum field value size (1MB)
+    files: 5,
+    fields: 50,        // increased — staff/student forms have many fields
+    fieldNameSize: 100,
+    fieldSize: 1024 * 1024,
   },
 });
 
@@ -224,28 +224,24 @@ export const handleUploadError = (error, req, res, next) => {
 
 // Middleware combinations for different upload types
 export const uploadPhoto = [
-  uploadRateLimit,
   upload.single('photo'),
   handleUploadError,
   validateFileUpload(['image/jpeg', 'image/png', 'image/gif'], 5 * 1024 * 1024),
 ];
 
 export const uploadGallery = [
-  uploadRateLimit,
   upload.single('galleryImage'),
   handleUploadError,
   validateFileUpload(['image/jpeg', 'image/png', 'image/gif'], 5 * 1024 * 1024),
 ];
 
 export const uploadCV = [
-  uploadRateLimit,
   upload.single('cv'),
   handleUploadError,
   validateFileUpload(['application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'], 10 * 1024 * 1024),
 ];
 
 export const uploadBackground = [
-  uploadRateLimit,
   upload.single('backgroundImage'),
   handleUploadError,
   validateFileUpload(['image/jpeg', 'image/png'], 10 * 1024 * 1024),

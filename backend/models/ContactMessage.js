@@ -14,7 +14,7 @@ const contactMessageSchema = new mongoose.Schema(
       lowercase: true,
     },
     senderPhone: {
-      type: String,
+      type: Number,
       trim: true,
     },
     message: {

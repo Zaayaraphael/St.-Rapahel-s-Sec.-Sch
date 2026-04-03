@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import axios from 'axios';
 import { API_ENDPOINTS } from '../../config/api';
+import { getFileUrl } from '../../config/api';
 
 const GraduatedStudents = () => {
   const [students, setStudents] = useState([]);
@@ -87,7 +88,7 @@ const GraduatedStudents = () => {
                     <td className="px-6 py-4 whitespace-nowrap">
                       {student.userId?.photo && (
                         <img
-                          src={student.userId.photo}
+                          src={getFileUrl(student.userId.photo)}
                           alt={student.userId?.firstName}
                           className="w-10 h-10 rounded-full object-cover"
                         />

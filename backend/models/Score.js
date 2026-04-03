@@ -100,6 +100,29 @@ scoreSchema.pre('save', function () {
   this.remark = this.total >= 40 ? 'Pass' : 'Fail';
 });
 
+// Also compute total/grade/remark on findOneAndUpdate (upsert)
+scoreSchema.pre('findOneAndUpdate', function () {
+  const update = this.getUpdate();
+  const ca1 = update.ca1 ?? 0;
+  const ca2 = update.ca2 ?? 0;
+  const ca3 = update.ca3 ?? 0;
+  const exam = update.exam ?? 0;
+  const total = ca1 + ca2 + ca3 + exam;
+
+  let grade;
+  if (total >= 75) grade = 'A1';
+  else if (total >= 70) grade = 'B2';
+  else if (total >= 65) grade = 'B3';
+  else if (total >= 60) grade = 'C4';
+  else if (total >= 55) grade = 'C5';
+  else if (total >= 50) grade = 'C6';
+  else if (total >= 45) grade = 'D7';
+  else if (total >= 40) grade = 'E8';
+  else grade = 'F9';
+
+  this.set({ total, grade, remark: total >= 40 ? 'Pass' : 'Fail' });
+});
+
 // Compound index to ensure unique score per student/subject/term/session
 scoreSchema.index(
   { studentId: 1, subjectId: 1, termId: 1, sessionId: 1 },

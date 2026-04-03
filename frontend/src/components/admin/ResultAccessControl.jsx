@@ -20,7 +20,8 @@ const ResultAccessControl = () => {
   const fetchAccessControls = async () => {
     try {
       const response = await axios.get(API_ENDPOINTS.admin.resultAccess, config);
-      setAccessControls(response.data);
+      const d = response.data;
+      setAccessControls(Array.isArray(d) ? d : Array.isArray(d?.data) ? d.data : d?.data ? [d.data] : []);
     } catch (error) {
       console.error('Error fetching access controls:', error);
     }
@@ -29,7 +30,7 @@ const ResultAccessControl = () => {
   const fetchSessions = async () => {
     try {
       const response = await axios.get(API_ENDPOINTS.admin.sessions, config);
-      setSessions(response.data);
+      setSessions(Array.isArray(response.data) ? response.data : Array.isArray(response.data?.data) ? response.data.data : []);
     } catch (error) {
       console.error('Error fetching sessions:', error);
     }

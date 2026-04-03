@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react';
 import axios from 'axios';
-import { API_ENDPOINTS } from '../../config/api';
+import { API_ENDPOINTS, getAuthConfig } from '../../config/api';
 
-const AttendanceManagement = () => {
+const AttendanceManagement = ({ teacherMode = false, preselectedTask = null }) => {
   const [sessions, setSessions] = useState([]);
   const [classes, setClasses] = useState([]);
   const [students, setStudents] = useState([]);
@@ -18,21 +18,35 @@ const AttendanceManagement = () => {
   const config = { headers: { Authorization: `Bearer ${token}` } };
 
   useEffect(() => {
-    fetchSessions();
-    fetchClasses();
-  }, []);
+    if (teacherMode && preselectedTask) {
+      setSelectedSession(preselectedTask.sessionId?._id || '');
+      setSelectedTerm(preselectedTask.termId?._id || '');
+      setSelectedClass(preselectedTask.classId?._id || '');
+    } else {
+      fetchSessions();
+      fetchClasses();
+    }
+  }, [teacherMode, preselectedTask]);
 
+  // Auto-load students in teacher mode
   useEffect(() => {
-    if (selectedClass && selectedTerm && selectedSession) {
+    if (teacherMode && preselectedTask && selectedSession && selectedTerm && selectedClass) {
       fetchStudents();
-      fetchExistingAttendance();
+    }
+  }, [selectedSession, selectedTerm, selectedClass]);
+
+  // Reset in non-teacher mode
+  useEffect(() => {
+    if (!teacherMode) {
+      setStudents([]);
+      setAttendance({});
     }
   }, [selectedClass, selectedTerm, selectedSession]);
 
   const fetchSessions = async () => {
     try {
       const response = await axios.get(API_ENDPOINTS.admin.sessions, config);
-      setSessions(response.data);
+      setSessions(Array.isArray(response.data) ? response.data : Array.isArray(response.data?.data) ? response.data.data : []);
     } catch (error) {
       console.error('Error fetching sessions:', error);
     }
@@ -41,7 +55,7 @@ const AttendanceManagement = () => {
   const fetchClasses = async () => {
     try {
       const response = await axios.get(API_ENDPOINTS.admin.classes, config);
-      setClasses(response.data);
+      setClasses(Array.isArray(response.data) ? response.data : Array.isArray(response.data?.data) ? response.data.data : []);
     } catch (error) {
       console.error('Error fetching classes:', error);
     }
@@ -50,7 +64,9 @@ const AttendanceManagement = () => {
   const fetchStudents = async () => {
     try {
       const response = await axios.get(API_ENDPOINTS.admission.studentsByClass(selectedClass), config);
-      setStudents(response.data);
+      const list = Array.isArray(response.data) ? response.data : Array.isArray(response.data?.data) ? response.data.data : [];
+      setStudents(list);
+      if (list.length > 0) await fetchExistingAttendance();
     } catch (error) {
       console.error('Error fetching students:', error);
     }
@@ -65,7 +81,8 @@ const AttendanceManagement = () => {
       const existingAttendance = {};
       let commonDaysOpened = '';
       
-      response.data.forEach(att => {
+      const list = response.data?.data?.students || response.data?.students || [];
+      list.forEach(att => {
         existingAttendance[att.studentId] = {
           daysPresent: att.daysPresent || '',
           daysOpened: att.daysOpened || ''
@@ -139,7 +156,13 @@ const AttendanceManagement = () => {
         daysPresent: Number(attendance[student._id]?.daysPresent) || 0
       }));
 
-      await axios.post(API_ENDPOINTS.exam.attendance, { attendance: attendanceData }, config);
+      await axios.post(teacherMode ? API_ENDPOINTS.teacher.attendance : API_ENDPOINTS.exam.attendance, { 
+        attendance: attendanceData,
+        classId: selectedClass,
+        sessionId: selectedSession,
+        termId: selectedTerm,
+        daysOpened: Number(daysOpened),
+      }, config);
       setMessage('Attendance saved successfully');
     } catch (error) {
       setMessage('Error saving attendance: ' + (error.response?.data?.message || error.message));
@@ -171,7 +194,8 @@ const AttendanceManagement = () => {
         </div>
       )}
 
-      {/* Selection Form */}
+      {/* Selection Form - Hidden in teacher mode */}
+      {!(teacherMode && preselectedTask) && (
       <div className="bg-white p-6 rounded-lg shadow">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
           <div>
@@ -228,69 +252,68 @@ const AttendanceManagement = () => {
             />
           </div>
         </div>
+
+        {/* Load Students Button */}
+        <div className="mt-5 flex items-center gap-4">
+          <button
+            onClick={fetchStudents}
+            disabled={!selectedSession || !selectedTerm || !selectedClass}
+            className="px-6 py-2.5 bg-blue-600 text-white font-semibold rounded-md hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors flex items-center gap-2"
+          >
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+            Load Students
+          </button>
+          {(!selectedSession || !selectedTerm || !selectedClass) && (
+            <p className="text-sm text-gray-500">Select session, term and class to load students</p>
+          )}
+        </div>
       </div>
+      )}
 
       {/* Attendance Table */}
       {students.length > 0 && daysOpened && (
         <div className="bg-white rounded-lg shadow overflow-hidden">
-          <div className="flex justify-between items-center p-6 border-b">
-            <h3 className="text-lg font-semibold">Student Attendance</h3>
-            <button
-              onClick={handleSave}
-              disabled={loading}
-              className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:bg-gray-400"
-            >
-              {loading ? 'Saving...' : 'Save Attendance'}
-            </button>
+          <div className="px-6 py-4 border-b border-gray-100">
+            <h3 className="text-lg font-semibold text-gray-800">Student Attendance</h3>
+            <p className="text-sm text-gray-500 mt-0.5">Days school opened: <strong>{daysOpened}</strong></p>
           </div>
           
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200">
-              <thead className="bg-gray-50">
+            <table className="min-w-full">
+              <thead className="bg-gray-50 border-b border-gray-200">
                 <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">S/N</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Student ID</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Name</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Days Opened</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Days Present</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Days Absent</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Percentage</th>
+                  <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase">S/N</th>
+                  <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Student ID</th>
+                  <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Name</th>
+                  <th className="px-5 py-3 text-center text-xs font-semibold text-gray-500 uppercase">Days Opened</th>
+                  <th className="px-5 py-3 text-center text-xs font-semibold text-gray-500 uppercase">Days Present</th>
+                  <th className="px-5 py-3 text-center text-xs font-semibold text-gray-500 uppercase">Days Absent</th>
+                  <th className="px-5 py-3 text-center text-xs font-semibold text-gray-500 uppercase">Attendance %</th>
                 </tr>
               </thead>
-              <tbody className="bg-white divide-y divide-gray-200">
+              <tbody className="divide-y divide-gray-100">
                 {students.map((student, index) => {
                   const daysAbsent = calculateDaysAbsent(student._id);
                   const percentage = calculatePercentage(student._id);
-                  
                   return (
-                    <tr key={student._id}>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                        {index + 1}
+                    <tr key={student._id} className="hover:bg-gray-50 transition-colors">
+                      <td className="px-5 py-4 text-sm text-gray-600">{index + 1}</td>
+                      <td className="px-5 py-4 text-sm font-mono text-gray-700">{student.studentId}</td>
+                      <td className="px-5 py-4 text-sm font-medium text-gray-900 whitespace-nowrap">
+                        {student.userId?.firstName || student.firstName} {student.userId?.lastName || student.lastName}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                        {student.studentId}
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                        {student.firstName} {student.lastName}
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-                        {daysOpened}
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <input
-                          type="number"
-                          min="0"
-                          max={daysOpened}
-                          value={attendance[student._id]?.daysPresent || ''}
+                      <td className="px-5 py-4 text-center text-sm font-medium text-gray-700">{daysOpened}</td>
+                      <td className="px-5 py-4 text-center">
+                        <input type="number" min="0" max={daysOpened}
+                          value={attendance[student._id]?.daysPresent ?? ''}
                           onChange={(e) => handleDaysPresentChange(student._id, e.target.value)}
-                          className="w-20 px-2 py-1 border border-gray-300 rounded text-center"
-                        />
+                          className="w-20 px-2 py-1.5 border border-gray-300 rounded-md text-center text-sm focus:ring-2 focus:ring-blue-400 focus:border-transparent" />
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-                        {daysAbsent}
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <span className={`px-2 py-1 rounded-full text-sm font-medium ${getAttendanceColor(percentage)}`}>
+                      <td className="px-5 py-4 text-center text-sm font-medium text-gray-700">{daysAbsent}</td>
+                      <td className="px-5 py-4 text-center">
+                        <span className={`inline-block px-2.5 py-1 rounded-full text-xs font-semibold ${getAttendanceColor(percentage)}`}>
                           {percentage}%
                         </span>
                       </td>
@@ -299,6 +322,13 @@ const AttendanceManagement = () => {
                 })}
               </tbody>
             </table>
+          </div>
+
+          <div className="px-6 py-5 border-t border-gray-100 bg-gray-50 flex justify-end">
+            <button onClick={handleSave} disabled={loading}
+              className="px-8 py-2.5 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 disabled:bg-gray-400 transition-colors shadow-sm">
+              {loading ? 'Saving...' : '💾 Save Attendance'}
+            </button>
           </div>
         </div>
       )}

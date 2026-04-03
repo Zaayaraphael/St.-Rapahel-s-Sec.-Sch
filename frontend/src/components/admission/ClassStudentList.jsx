@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import axios from 'axios';
 import { API_ENDPOINTS } from '../../config/api';
+import { getFileUrl } from '../../config/api';
 
 const ClassStudentList = () => {
   const [classes, setClasses] = useState([]);
@@ -20,7 +21,7 @@ const ClassStudentList = () => {
   const fetchClasses = async () => {
     try {
       const response = await axios.get(API_ENDPOINTS.admin.classes, config);
-      setClasses(response.data);
+      setClasses(Array.isArray(response.data) ? response.data : Array.isArray(response.data?.data) ? response.data.data : []);
     } catch (error) {
       console.error('Error fetching classes:', error);
     }
@@ -124,7 +125,7 @@ const ClassStudentList = () => {
                     <td className="px-6 py-4 whitespace-nowrap">
                       {student.userId?.photo && (
                         <img
-                          src={student.userId.photo}
+                          src={getFileUrl(student.userId.photo)}
                           alt={student.userId?.firstName}
                           className="w-10 h-10 rounded-full object-cover"
                         />

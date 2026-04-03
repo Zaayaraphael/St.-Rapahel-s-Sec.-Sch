@@ -17,8 +17,8 @@ const admissionRequestSchema = new mongoose.Schema(
       trim: true,
     },
     parentPhone: {
-      type: String,
-      required: [true, 'Parent phone is required'],
+      type: Number,
+      required: [true, 'Parent phone number is required'],
       trim: true,
     },
     parentEmail: {
@@ -56,7 +56,7 @@ admissionRequestSchema.pre('save', async function () {
   if (!this.referenceNumber) {
     const year = new Date().getFullYear();
     const count = await mongoose.model('AdmissionRequest').countDocuments();
-    this.referenceNumber = `ADM/${year}/${(count + 1).toString().padStart(4, '0')}`;
+    this.referenceNumber = `SPAS/${year}/${(count + 1).toString().padStart(4, '0')}`;
   }
 });
 

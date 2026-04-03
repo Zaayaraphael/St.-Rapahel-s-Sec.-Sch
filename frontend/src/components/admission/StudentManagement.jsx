@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import axios from 'axios';
 import { API_ENDPOINTS } from '../../config/api';
+import { getFileUrl } from '../../config/api';
 
 const StudentManagement = () => {
   const [students, setStudents] = useState([]);
@@ -10,6 +11,9 @@ const StudentManagement = () => {
   const [editingStudent, setEditingStudent] = useState(null);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
+  const [visiblePasswords, setVisiblePasswords] = useState({});
+
+  const togglePassword = (id) => setVisiblePasswords(prev => ({ ...prev, [id]: !prev[id] }));
 
   const token = localStorage.getItem('token');
   const config = { headers: { Authorization: `Bearer ${token}` } };
@@ -31,7 +35,7 @@ const StudentManagement = () => {
   const fetchClasses = async () => {
     try {
       const response = await axios.get(API_ENDPOINTS.admin.classes, config);
-      setClasses(response.data);
+      setClasses(Array.isArray(response.data) ? response.data : Array.isArray(response.data?.data) ? response.data.data : []);
     } catch (error) {
       console.error('Error fetching classes:', error);
     }
@@ -280,6 +284,7 @@ const StudentManagement = () => {
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Name</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Class</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Parent Phone</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Password</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Actions</th>
               </tr>
             </thead>
@@ -289,7 +294,7 @@ const StudentManagement = () => {
                   <td className="px-6 py-4 whitespace-nowrap">
                     {student.userId?.photo && (
                       <img
-                        src={student.userId.photo}
+                        src={getFileUrl(student.userId.photo)}
                         alt={student.userId?.firstName}
                         className="w-10 h-10 rounded-full object-cover"
                       />
@@ -301,6 +306,19 @@ const StudentManagement = () => {
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">{student.currentClassId?.name}</td>
                   <td className="px-6 py-4 whitespace-nowrap">{student.parentPhoneNumber}</td>
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono text-sm text-gray-800 min-w-[80px]">
+                        {visiblePasswords[student._id] ? (student.plainPassword || '—') : '••••••••'}
+                      </span>
+                      {student.plainPassword && (
+                        <button onClick={() => togglePassword(student._id)}
+                          className="text-xs text-blue-600 hover:text-blue-800 underline whitespace-nowrap">
+                          {visiblePasswords[student._id] ? 'Hide' : 'Show'}
+                        </button>
+                      )}
+                    </div>
+                  </td>
                   <td className="px-6 py-4 whitespace-nowrap">
                     <button
                       onClick={() => handleEdit(student)}

@@ -43,7 +43,7 @@ const AdmissionLetter = () => {
       );
 
       // Create blob link to download
-      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const url = window.URL.createObjectURL(new Blob([response.data], { type: 'application/pdf' }));
       const link = document.createElement('a');
       link.href = url;
       
@@ -90,7 +90,7 @@ const AdmissionLetter = () => {
       );
 
       // Create blob URL and open in new tab
-      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const url = window.URL.createObjectURL(new Blob([response.data], { type: 'application/pdf' }));
       window.open(url, '_blank');
       window.URL.revokeObjectURL(url);
       

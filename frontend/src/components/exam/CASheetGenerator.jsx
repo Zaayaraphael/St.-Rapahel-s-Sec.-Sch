@@ -1,11 +1,14 @@
 import { useState, useEffect } from 'react';
 import axios from 'axios';
 import { API_ENDPOINTS } from '../../config/api';
+import { printPdf } from '../../utils/printPdf';
 
 const CASheetGenerator = () => {
   const [sessions, setSessions] = useState([]);
   const [classes, setClasses] = useState([]);
   const [subjects, setSubjects] = useState([]);
+  const [students, setStudents] = useState([]);
+  const [loadingStudents, setLoadingStudents] = useState(false);
   const [selectedSession, setSelectedSession] = useState('');
   const [selectedTerm, setSelectedTerm] = useState('');
   const [selectedClass, setSelectedClass] = useState('');
@@ -25,7 +28,7 @@ const CASheetGenerator = () => {
   const fetchSessions = async () => {
     try {
       const response = await axios.get(API_ENDPOINTS.admin.sessions, config);
-      setSessions(response.data);
+      setSessions(Array.isArray(response.data) ? response.data : Array.isArray(response.data?.data) ? response.data.data : []);
     } catch (error) {
       console.error('Error fetching sessions:', error);
     }
@@ -34,7 +37,7 @@ const CASheetGenerator = () => {
   const fetchClasses = async () => {
     try {
       const response = await axios.get(API_ENDPOINTS.admin.classes, config);
-      setClasses(response.data);
+      setClasses(Array.isArray(response.data) ? response.data : Array.isArray(response.data?.data) ? response.data.data : []);
     } catch (error) {
       console.error('Error fetching classes:', error);
     }
@@ -43,81 +46,52 @@ const CASheetGenerator = () => {
   const fetchSubjects = async () => {
     try {
       const response = await axios.get(API_ENDPOINTS.admin.subjects, config);
-      setSubjects(response.data);
+      setSubjects(Array.isArray(response.data) ? response.data : Array.isArray(response.data?.data) ? response.data.data : []);
     } catch (error) {
       console.error('Error fetching subjects:', error);
     }
   };
 
-  const handleGenerateCASheet = async () => {
-    if (!selectedSession || !selectedTerm || !selectedClass || !selectedSubject) {
-      setMessage('Error: Please select all required fields');
-      return;
+  const fetchStudents = async () => {
+    if (!selectedClass) return;
+    setLoadingStudents(true);
+    try {
+      const response = await axios.get(API_ENDPOINTS.admission.studentsByClass(selectedClass), config);
+      const list = Array.isArray(response.data) ? response.data : Array.isArray(response.data?.data) ? response.data.data : [];
+      setStudents(list);
+    } catch (error) {
+      console.error('Error fetching students:', error);
+    } finally {
+      setLoadingStudents(false);
     }
+  };
 
+  useEffect(() => {
+    if (selectedClass) fetchStudents();
+    else setStudents([]);
+  }, [selectedClass]);
+
+  const handlePrintCASheet = async () => {
+    if (!selectedSession || !selectedTerm || !selectedClass || !selectedSubject) {
+      setMessage('Error: Please select all required fields'); return;
+    }
     setLoading(true);
     try {
-      const response = await axios.get(
-        API_ENDPOINTS.exam.caSheet(selectedClass, selectedTerm, selectedSession),
-        {
-          ...config,
-          params: { subjectId: selectedSubject },
-          responseType: 'blob'
-        }
-      );
-
-      // Create blob link to download
-      const url = window.URL.createObjectURL(new Blob([response.data]));
-      const link = document.createElement('a');
-      link.href = url;
-      
       const className = classes.find(c => c._id === selectedClass)?.name || 'Class';
       const subjectName = subjects.find(s => s._id === selectedSubject)?.name || 'Subject';
       const sessionName = sessions.find(s => s._id === selectedSession)?.name || 'Session';
       const termName = getSelectedTerms().find(t => t._id === selectedTerm)?.name || 'Term';
-      
-      link.setAttribute('download', `CA_Sheet_${className}_${subjectName}_${termName}_${sessionName}.pdf`);
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      window.URL.revokeObjectURL(url);
-
-      setMessage('CA Sheet generated and downloaded successfully');
-    } catch (error) {
-      setMessage('Error generating CA Sheet: ' + (error.response?.data?.message || error.message));
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handlePreviewCASheet = async () => {
-    if (!selectedSession || !selectedTerm || !selectedClass || !selectedSubject) {
-      setMessage('Error: Please select all required fields');
-      return;
-    }
-
-    setLoading(true);
-    try {
-      const response = await axios.get(
-        API_ENDPOINTS.exam.caSheet(selectedClass, selectedTerm, selectedSession),
-        {
-          ...config,
-          params: { subjectId: selectedSubject, preview: true },
-          responseType: 'blob'
-        }
+      const filename = `CA_Sheet_${className}_${subjectName}_${termName}_${sessionName}.pdf`;
+      await printPdf(
+        () => axios.get(API_ENDPOINTS.exam.caSheet(selectedClass, selectedTerm, selectedSession), {
+          ...config, params: { subjectId: selectedSubject }, responseType: 'blob'
+        }),
+        filename
       );
-
-      // Open PDF in new tab for preview
-      const url = window.URL.createObjectURL(new Blob([response.data]));
-      window.open(url, '_blank');
-      window.URL.revokeObjectURL(url);
-
-      setMessage('CA Sheet preview opened in new tab');
+      setMessage('');
     } catch (error) {
-      setMessage('Error previewing CA Sheet: ' + (error.response?.data?.message || error.message));
-    } finally {
-      setLoading(false);
-    }
+      setMessage('Error: ' + (error.response?.data?.message || error.message));
+    } finally { setLoading(false); }
   };
 
   const getSelectedTerms = () => {
@@ -207,7 +181,7 @@ const CASheetGenerator = () => {
           <h3 className="text-lg font-semibold mb-4">CA Sheet Preview</h3>
           <div className="bg-gray-50 p-4 rounded-lg">
             <div className="text-center mb-4">
-              <h4 className="text-xl font-bold">ST. RAPHAEL'S SECONDARY SCHOOL, USHONGO</h4>
+              <h4 className="text-xl font-bold">RAPHAEL'S ACADEMY SCHOOL</h4>
               <p className="text-gray-600">Continuous Assessment Sheet</p>
             </div>
             
@@ -240,20 +214,23 @@ const CASheetGenerator = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {[1, 2, 3, 4, 5].map((num) => (
-                    <tr key={num} className="border-t">
-                      <td className="px-4 py-2 border-r">{num}</td>
-                      <td className="px-4 py-2 border-r">AAA/2025/{num.toString().padStart(3, '0')}</td>
-                      <td className="px-4 py-2 border-r">Student Name {num}</td>
+                  {loadingStudents ? (
+                    <tr><td colSpan="7" className="px-4 py-4 text-center text-gray-500">Loading students...</td></tr>
+                  ) : students.length > 0 ? students.map((student, index) => (
+                    <tr key={student._id} className="border-t">
+                      <td className="px-4 py-2 border-r">{index + 1}</td>
+                      <td className="px-4 py-2 border-r">{student.studentId}</td>
+                      <td className="px-4 py-2 border-r">
+                        {student.userId?.firstName || student.firstName} {student.userId?.middleName || ''} {student.userId?.lastName || student.lastName}
+                      </td>
                       <td className="px-4 py-2 border-r text-center">____</td>
                       <td className="px-4 py-2 border-r text-center">____</td>
                       <td className="px-4 py-2 border-r text-center">____</td>
                       <td className="px-4 py-2 text-center">____</td>
                     </tr>
-                  ))}
-                  <tr className="text-gray-400 text-sm">
-                    <td colSpan="7" className="px-4 py-2 text-center">... (All students in class will be listed)</td>
-                  </tr>
+                  )) : (
+                    <tr><td colSpan="7" className="px-4 py-4 text-center text-gray-400">No students found in this class</td></tr>
+                  )}
                 </tbody>
               </table>
             </div>
@@ -265,36 +242,16 @@ const CASheetGenerator = () => {
       <div className="bg-white p-6 rounded-lg shadow">
         <div className="flex flex-col sm:flex-row gap-4">
           <button
-            onClick={handlePreviewCASheet}
+            onClick={handlePrintCASheet}
             disabled={loading || !isFormValid()}
-            className="flex-1 px-6 py-3 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:bg-gray-400 flex items-center justify-center"
+            className="flex-1 px-6 py-3 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:bg-gray-400 flex items-center justify-center gap-2"
           >
-            {loading ? (
-              <span>Processing...</span>
-            ) : (
+            {loading ? 'Loading...' : (
               <>
-                <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
                 </svg>
-                Preview CA Sheet
-              </>
-            )}
-          </button>
-
-          <button
-            onClick={handleGenerateCASheet}
-            disabled={loading || !isFormValid()}
-            className="flex-1 px-6 py-3 bg-green-600 text-white rounded-md hover:bg-green-700 disabled:bg-gray-400 flex items-center justify-center"
-          >
-            {loading ? (
-              <span>Generating...</span>
-            ) : (
-              <>
-                <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                </svg>
-                Download CA Sheet
+                Print CA Sheet
               </>
             )}
           </button>

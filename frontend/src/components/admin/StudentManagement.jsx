@@ -1,15 +1,19 @@
 import { useState, useEffect } from 'react';
 import axios from 'axios';
 import { API_ENDPOINTS } from '../../config/api';
-
+import { getFileUrl } from '../../config/api';
 const StudentManagement = () => {
   const [students, setStudents] = useState([]);
   const [classes, setClasses] = useState([]);
+  const [selectedClass, setSelectedClass] = useState('');
   const [showForm, setShowForm] = useState(false);
   const [editingStudent, setEditingStudent] = useState(null);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
   const [credentials, setCredentials] = useState(null);
+  const [visiblePasswords, setVisiblePasswords] = useState({});
+
+  const togglePassword = (id) => setVisiblePasswords(prev => ({ ...prev, [id]: !prev[id] }));
 
   const token = localStorage.getItem('token');
   const config = { headers: { Authorization: `Bearer ${token}` } };
@@ -22,7 +26,8 @@ const StudentManagement = () => {
   const fetchStudents = async () => {
     try {
       const response = await axios.get(API_ENDPOINTS.admin.students, config);
-      setStudents(response.data);
+      const d = response.data;
+      setStudents(Array.isArray(d) ? d : Array.isArray(d?.data) ? d.data : []);
     } catch (error) {
       console.error('Error fetching students:', error);
     }
@@ -31,7 +36,7 @@ const StudentManagement = () => {
   const fetchClasses = async () => {
     try {
       const response = await axios.get(API_ENDPOINTS.admin.classes, config);
-      setClasses(response.data);
+      setClasses(Array.isArray(response.data) ? response.data : Array.isArray(response.data?.data) ? response.data.data : []);
     } catch (error) {
       console.error('Error fetching classes:', error);
     }
@@ -120,7 +125,26 @@ const StudentManagement = () => {
         </div>
       )}
 
-      {/* Registration/Edit Form */}
+      {/* Class Filter */}
+      <div className="bg-white p-4 rounded-lg shadow flex items-center gap-4">
+        <label className="text-sm font-medium text-gray-700 whitespace-nowrap">Filter by Class:</label>
+        <select
+          value={selectedClass}
+          onChange={e => setSelectedClass(e.target.value)}
+          className="px-3 py-2 border border-gray-300 rounded-md text-sm w-48"
+        >
+          <option value="">All Classes</option>
+          {classes.map(c => <option key={c._id} value={c._id}>{c.name}</option>)}
+        </select>
+        {selectedClass && (
+          <button onClick={() => setSelectedClass('')} className="text-sm text-gray-500 hover:text-gray-700 underline">
+            Clear
+          </button>
+        )}
+        <span className="text-sm text-gray-500 ml-auto">
+          {students.filter(s => !selectedClass || s.currentClassId?._id === selectedClass).length} student(s)
+        </span>
+      </div>
       {showForm && (
         <div className="bg-white p-6 rounded-lg shadow">
           <h3 className="text-lg font-semibold mb-4">
@@ -266,39 +290,56 @@ const StudentManagement = () => {
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Name</th>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Class</th>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Parent Phone</th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Password</th>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Actions</th>
             </tr>
           </thead>
           <tbody className="bg-white divide-y divide-gray-200">
-            {students.map((s) => (
+            {students
+              .filter(s => !selectedClass || s.currentClassId?._id === selectedClass)
+              .map((s) => (
               <tr key={s._id}>
                 <td className="px-6 py-4 whitespace-nowrap">
-                  {s.photo && (
-                    <img src={s.photo} alt={s.firstName} className="w-10 h-10 rounded-full object-cover" />
+                  {s.userId?.photo ? (
+                    <img src={getFileUrl(s.userId.photo)} alt="" className="w-10 h-10 rounded-full object-cover" />
+                  ) : (
+                    <div className="w-10 h-10 rounded-full bg-green-100 flex items-center justify-center text-green-700 font-bold text-sm">
+                      {s.userId?.firstName?.[0]}{s.userId?.lastName?.[0]}
+                    </div>
                   )}
                 </td>
-                <td className="px-6 py-4 whitespace-nowrap">{s.studentId}</td>
-                <td className="px-6 py-4 whitespace-nowrap">
-                  {s.firstName} {s.middleName} {s.lastName}
+                <td className="px-6 py-4 whitespace-nowrap text-sm">{s.studentId}</td>
+                <td className="px-6 py-4 whitespace-nowrap text-sm">
+                  {s.userId?.firstName} {s.userId?.middleName} {s.userId?.lastName}
                 </td>
-                <td className="px-6 py-4 whitespace-nowrap">{s.currentClassId?.name}</td>
-                <td className="px-6 py-4 whitespace-nowrap">{s.parentPhoneNumber}</td>
+                <td className="px-6 py-4 whitespace-nowrap text-sm">{s.currentClassId?.name}</td>
+                <td className="px-6 py-4 whitespace-nowrap text-sm">{s.parentPhoneNumber}</td>
                 <td className="px-6 py-4 whitespace-nowrap">
-                  <button
-                    onClick={() => handleEdit(s)}
-                    className="text-blue-600 hover:text-blue-900 mr-4"
-                  >
-                    Edit
-                  </button>
-                  <button
-                    onClick={() => handleDelete(s._id)}
-                    className="text-red-600 hover:text-red-900"
-                  >
-                    Delete
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono text-sm text-gray-800 min-w-[80px]">
+                      {visiblePasswords[s._id] ? (s.plainPassword || '—') : '••••••••'}
+                    </span>
+                    {s.plainPassword && (
+                      <button onClick={() => togglePassword(s._id)}
+                        className="text-xs text-blue-600 hover:text-blue-800 underline whitespace-nowrap">
+                        {visiblePasswords[s._id] ? 'Hide' : 'Show'}
+                      </button>
+                    )}
+                  </div>
+                </td>
+                <td className="px-6 py-4 whitespace-nowrap">
+                  <button onClick={() => handleEdit(s)} className="text-blue-600 hover:text-blue-900 mr-4 text-sm">Edit</button>
+                  <button onClick={() => handleDelete(s._id)} className="text-red-600 hover:text-red-900 text-sm">Delete</button>
                 </td>
               </tr>
             ))}
+            {students.filter(s => !selectedClass || s.currentClassId?._id === selectedClass).length === 0 && (
+              <tr>
+                <td colSpan={7} className="px-6 py-8 text-center text-gray-400 text-sm">
+                  {selectedClass ? 'No students in this class.' : 'No students registered yet.'}
+                </td>
+              </tr>
+            )}
           </tbody>
         </table>
       </div>

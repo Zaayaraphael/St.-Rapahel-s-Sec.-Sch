@@ -709,6 +709,7 @@ export const uploadComments = async (req, res) => {
             sessionId,
             termId,
             comment: comment.trim(),
+            teacherId: req.user?._id || null,
           },
           {
             new: true,
@@ -1728,477 +1729,520 @@ export const promoteStudents = async (req, res) => {
  * @desc    Generate result sheet PDF for a student/term/session
  * @route   GET /api/exam/result/:studentId/:termId/:sessionId
  * @access  Private (Exam Officer, Admin, Student)
+ * @query   principalName - name of the principal to display on the result sheet
  */
 export const generateResultSheet = async (req, res) => {
   try {
     const { studentId, termId, sessionId } = req.params;
+    const { principalName } = req.query;
 
-    // Validate required parameters
     if (!studentId || !termId || !sessionId) {
-      return res.status(400).json({
-        success: false,
-        message: 'Student, term, and session are required',
-      });
+      return res.status(400).json({ success: false, message: 'Student, term, and session are required' });
     }
 
-    // Fetch student with user details
     const student = await Student.findById(studentId)
       .populate('userId', 'firstName middleName lastName photo')
       .populate('currentClassId', 'name');
+    if (!student) return res.status(404).json({ success: false, message: 'Student not found' });
 
-    if (!student) {
-      return res.status(404).json({
-        success: false,
-        message: 'Student not found',
-      });
-    }
+    const [session, term] = await Promise.all([Session.findById(sessionId), Term.findById(termId)]);
+    if (!session) return res.status(404).json({ success: false, message: 'Session not found' });
+    if (!term) return res.status(404).json({ success: false, message: 'Term not found' });
 
-    // Fetch session and term
-    const [session, term] = await Promise.all([
-      Session.findById(sessionId),
-      Term.findById(termId),
-    ]);
+    const scores = await Score.find({ studentId, termId, sessionId }).populate('subjectId', 'name');
+    if (scores.length === 0) return res.status(404).json({ success: false, message: 'No scores found' });
 
-    if (!session) {
-      return res.status(404).json({
-        success: false,
-        message: 'Session not found',
-      });
-    }
-
-    if (!term) {
-      return res.status(404).json({
-        success: false,
-        message: 'Term not found',
-      });
-    }
-
-    // Fetch all scores for the student in this term/session
-    const scores = await Score.find({
-      studentId,
-      termId,
-      sessionId,
-    }).populate('subjectId', 'name');
-
-    if (scores.length === 0) {
-      return res.status(404).json({
-        success: false,
-        message: 'No scores found for this student in the specified term and session',
-      });
-    }
-
-    // Calculate class statistics for each subject
+    // Class stats per subject: classAverage, lowestScore, highestScore, posInClass
     const subjectStats = {};
     for (const score of scores) {
       const subjectId = score.subjectId._id;
-      const classScores = await Score.find({
-        subjectId,
-        termId,
-        sessionId,
-        classId: student.currentClassId._id,
-      }).sort({ total: -1 });
-
+      const classScores = await Score.find({ subjectId, termId, sessionId, classId: student.currentClassId._id }).sort({ total: -1 });
       const totals = classScores.map(s => s.total);
-      const classAverage = totals.reduce((sum, t) => sum + t, 0) / totals.length;
-      const lowestScore = Math.min(...totals);
-      const highestScore = Math.max(...totals);
-      const position = classScores.findIndex(s => s.studentId.toString() === studentId.toString()) + 1;
-
+      const classAvg = totals.length ? totals.reduce((a, b) => a + b, 0) / totals.length : 0;
+      const posInClass = classScores.findIndex(s => s.studentId.toString() === studentId.toString()) + 1;
       subjectStats[subjectId.toString()] = {
-        classAverage: parseFloat(classAverage.toFixed(2)),
-        lowestScore,
-        highestScore,
-        position,
+        classAverage: parseFloat(classAvg.toFixed(2)),
+        lowestScore: totals.length ? Math.min(...totals) : 0,
+        highestScore: totals.length ? Math.max(...totals) : 0,
+        posInClass,
       };
     }
 
-    // Fetch ratings
-    const rating = await Rating.findOne({
-      studentId,
-      termId,
-      sessionId,
-    });
+    const [rating, comment, attendance] = await Promise.all([
+      Rating.findOne({ studentId, termId, sessionId }),
+      ClassTeacherComment.findOne({ studentId, termId, sessionId }).populate('teacherId', 'firstName lastName'),
+      Attendance.findOne({ studentId, termId, sessionId }),
+    ]);
 
-    // Fetch class teacher comment
-    const comment = await ClassTeacherComment.findOne({
-      studentId,
-      termId,
-      sessionId,
-    });
-
-    // Fetch attendance
-    const attendance = await Attendance.findOne({
-      studentId,
-      termId,
-      sessionId,
-    });
-
-    // Calculate student average
-    const totalMarksObtained = scores.reduce((sum, score) => sum + score.total, 0);
+    const totalMarksObtained = scores.reduce((s, sc) => s + sc.total, 0);
     const totalMarksObtainable = scores.length * 100;
-    const average = (totalMarksObtained / totalMarksObtainable) * 100;
-
-    // Generate principal comment based on average
-    let principalComment = '';
-    if (average >= 75) {
-      principalComment = 'An excellent result';
-    } else if (average >= 65) {
-      principalComment = 'A very good result';
-    } else if (average >= 55) {
-      principalComment = 'A good result';
-    } else if (average >= 40) {
-      principalComment = 'A fair result, please sit up';
-    } else {
-      principalComment = 'A poor result, please sit up';
-    }
-
-    // Determine decision
+    const average = totalMarksObtainable > 0 ? (totalMarksObtained / totalMarksObtainable) * 100 : 0;
     const decision = average >= 40 ? 'PASS' : 'FAIL';
 
-    // Import PDFKit
+    // Overall position in class
+    const allStudentsInClass = await Student.find({ currentClassId: student.currentClassId._id });
+    const allStudentAverages = await Promise.all(allStudentsInClass.map(async (s) => {
+      const sScores = await Score.find({ studentId: s._id, termId, sessionId });
+      const tot = sScores.reduce((acc, sc) => acc + sc.total, 0);
+      const obt = sScores.length * 100;
+      return { id: s._id.toString(), avg: obt > 0 ? (tot / obt) * 100 : 0 };
+    }));
+    allStudentAverages.sort((a, b) => b.avg - a.avg);
+    const overallPosition = allStudentAverages.findIndex(s => s.id === studentId.toString()) + 1;
+    const classSize = allStudentsInClass.length;
+
+    const classTeacherName = comment?.teacherId
+      ? `${comment.teacherId.firstName} ${comment.teacherId.lastName}`.trim()
+      : '';
+
+    const principalComment = average >= 75 ? 'An excellent result, keep it up' :
+      average >= 65 ? 'A very good result, keep it up' :
+      average >= 55 ? 'A good result, put more effort next term' :
+      average >= 40 ? 'A fair result, please sit up' : 'A poor result, please sit up';
+
+    // Grade from average
+    const getGrade = (avg) => {
+      if (avg >= 75) return 'A1';
+      if (avg >= 70) return 'B2';
+      if (avg >= 65) return 'B3';
+      if (avg >= 60) return 'C4';
+      if (avg >= 55) return 'C5';
+      if (avg >= 50) return 'C6';
+      if (avg >= 45) return 'D7';
+      if (avg >= 40) return 'D8';
+      return 'F9';
+    };
+    const overallGrade = getGrade(average);
+
     const PDFDocument = (await import('pdfkit')).default;
-    const doc = new PDFDocument({
-      size: 'A4',
-      margin: 30,
-      layout: 'portrait',
-    });
+    const doc = new PDFDocument({ size: 'A4', margin: 0, layout: 'portrait' });
 
-    // Set response headers for PDF download
     res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader(
-      'Content-Disposition',
-      `attachment; filename=Result_Sheet_${student.studentId.replace(/\//g, '-')}_${term.name.replace(/\s+/g, '_')}_${session.name.replace(/\//g, '-')}.pdf`
-    );
-
-    // Pipe the PDF to the response
+    res.setHeader('Content-Disposition',
+      `attachment; filename=Result_Sheet_${student.studentId.replace(/\//g, '-')}_${term.name.replace(/\s+/g, '_')}_${session.name.replace(/\//g, '-')}.pdf`);
     doc.pipe(res);
 
-    // School Information
-    const schoolName = "St. Raphael's Secondary School, Ushongo";
-    const schoolAddress = 'Ushongo, Benue State, Nigeria';
-    const schoolMotto = 'Excellence in Education';
-
-    // Add watermark (school badge) - semi-transparent text as placeholder
-    doc.save();
-    doc.opacity(0.05);
-    doc.fontSize(80)
-      .fillColor('#000000')
-      .text('SCHOOL\nBADGE', 200, 350, {
-        align: 'center',
-        width: 200,
-      });
-    doc.restore();
-
-    // Header - School Name
-    doc.fontSize(16)
-      .fillColor('#000000')
-      .font('Helvetica-Bold')
-      .text(schoolName, 30, 30, {
-        align: 'center',
-        width: doc.page.width - 60,
-      });
-
-    // School Address and Motto
-    doc.fontSize(8)
-      .font('Helvetica')
-      .text(schoolAddress, 30, 50, {
-        align: 'center',
-        width: doc.page.width - 60,
-      });
-
-    doc.fontSize(8)
-      .font('Helvetica-Oblique')
-      .text(`Motto: ${schoolMotto}`, 30, 62, {
-        align: 'center',
-        width: doc.page.width - 60,
-      });
-
-    // Title
-    doc.fontSize(12)
-      .font('Helvetica-Bold')
-      .text('STUDENT RESULT SHEET', 30, 78, {
-        align: 'center',
-        width: doc.page.width - 60,
-      });
-
-    let yPos = 95;
-
-    // Student Information Section
-    const fullName = `${student.userId.firstName} ${student.userId.middleName || ''} ${student.userId.lastName}`.trim();
-    
-    doc.fontSize(8).font('Helvetica');
-    doc.text(`Name: ${fullName}`, 30, yPos);
-    doc.text(`Admission No: ${student.studentId}`, 300, yPos);
-    yPos += 12;
-    
-    doc.text(`Class: ${student.currentClassId.name}`, 30, yPos);
-    doc.text(`Session: ${session.name}`, 300, yPos);
-    yPos += 12;
-    
-    doc.text(`Term: ${term.name}`, 30, yPos);
-    yPos += 15;
-
-    // Attendance Box
-    doc.fontSize(8).font('Helvetica-Bold');
-    doc.text('ATTENDANCE', 30, yPos);
-    yPos += 10;
-    
-    doc.fontSize(7).font('Helvetica');
-    const attendanceData = [
-      `Days School Opened: ${attendance?.daysOpened || 0}`,
-      `Days Present: ${attendance?.daysPresent || 0}`,
-      `Days Absent: ${attendance?.daysAbsent || 0}`,
-      `Percentage: ${attendance?.percentage ? attendance.percentage.toFixed(1) : 0}%`,
-    ];
-    
-    attendanceData.forEach(text => {
-      doc.text(text, 30, yPos);
-      yPos += 10;
-    });
-    
-    yPos += 5;
-
-    // Subjects Analysis Table
-    doc.fontSize(8).font('Helvetica-Bold');
-    doc.text('SUBJECTS ANALYSIS', 30, yPos);
-    yPos += 10;
-
-    // Table headers
-    const tableTop = yPos;
-    const colWidths = {
-      subject: 80,
-      ca1: 25,
-      ca2: 25,
-      ca3: 25,
-      exam: 30,
-      total: 30,
-      grade: 30,
-      avg: 35,
-      low: 30,
-      high: 30,
-      pos: 25,
-      remark: 50,
+    const W = doc.page.width;
+    const M = 28;
+    const CW = W - M * 2;
+    const RED = '#c0392b';
+    const GREEN = '#27ae60';
+    const BLACK = '#000000';
+    const WHITE = '#ffffff';
+    const LGRAY = '#f5f5f5';
+    const LW = 0.5;
+    // Helper: draw a closed filled+stroked box
+    const box = (bx, by, bw, bh, fill = WHITE) => {
+      doc.rect(bx, by, bw, bh).fillAndStroke(fill, BLACK);
     };
 
-    doc.fontSize(6).font('Helvetica-Bold');
-    let xPos = 30;
-    
-    // Draw header row
-    doc.rect(30, yPos, doc.page.width - 60, 15).stroke();
-    
-    const headers = [
-      { text: 'Subject', width: colWidths.subject },
-      { text: 'CA1', width: colWidths.ca1 },
-      { text: 'CA2', width: colWidths.ca2 },
-      { text: 'CA3', width: colWidths.ca3 },
-      { text: 'Exam', width: colWidths.exam },
-      { text: 'Total', width: colWidths.total },
-      { text: 'Grade', width: colWidths.grade },
-      { text: 'Class Avg', width: colWidths.avg },
-      { text: 'Low', width: colWidths.low },
-      { text: 'High', width: colWidths.high },
-      { text: 'Pos', width: colWidths.pos },
-      { text: 'Remark', width: colWidths.remark },
-    ];
+    // ── HEADER + WATERMARK ──
+    const fs = await import('fs');
+    const badgePath = '../frontend/public/images/schbadge.jfif';
+    const badgeSize = 72;
+    const badgeX = M, badgeY = 8;
 
-    headers.forEach(header => {
-      doc.text(header.text, xPos + 2, yPos + 4, {
-        width: header.width - 4,
-        align: 'center',
-      });
-      xPos += header.width;
+    // Watermark — badge image as background
+    if (fs.existsSync(badgePath)) {
+      doc.save();
+      doc.opacity(0.06);
+      doc.image(badgePath, W / 2 - 120, doc.page.height / 2 - 120, { width: 240, height: 240 });
+      doc.restore();
+    } else {
+      doc.save();
+      doc.opacity(0.04);
+      doc.fontSize(80).fillColor('#888888').font('Helvetica-Bold')
+        .text("RAPHAEL'S ACADEMY", M, 260, { width: CW, align: 'center' });
+      doc.restore();
+    }
+
+    if (fs.existsSync(badgePath)) {
+      doc.save();
+      doc.circle(badgeX + badgeSize / 2, badgeY + badgeSize / 2, badgeSize / 2).clip();
+      doc.image(badgePath, badgeX, badgeY, { width: badgeSize, height: badgeSize });
+      doc.restore();
+    } else {
+      doc.circle(badgeX + badgeSize / 2, badgeY + badgeSize / 2, badgeSize / 2)
+        .fillAndStroke('#cccccc', '#999999');
+      doc.fontSize(9).fillColor('#000000').font('Helvetica-Bold')
+        .text('SP', badgeX, badgeY + 34, { width: badgeSize, align: 'center' });
+    }
+
+    // Photo box (right)
+    const photoSize = 72;
+    const photoX = M + CW - photoSize, photoY = 8;
+    const photoPath = student.userId.photo ? `backend${student.userId.photo}` : null;
+    if (photoPath && fs.existsSync(photoPath)) {
+      doc.rect(photoX, photoY, photoSize, photoSize).stroke(BLACK);
+      doc.image(photoPath, photoX, photoY, { width: photoSize, height: photoSize, cover: [photoSize, photoSize] });
+    } else {
+      box(photoX, photoY, photoSize, photoSize);
+      doc.fontSize(7).fillColor(BLACK).font('Helvetica')
+        .text('No Photo', photoX, photoY + 30, { width: photoSize, align: 'center' });
+    }
+
+    // School name block (center)
+    const hcX = M + badgeSize + 6;
+    const hcW = CW - badgeSize - photoSize - 12;
+    doc.fontSize(15).fillColor(BLACK).font('Helvetica-Bold')
+      .text("RAPHAEL'S ACADEMY SCHOOL", hcX, 10, { width: hcW, align: 'center' });
+    doc.fontSize(8).fillColor(BLACK).font('Helvetica')
+      .text('Benue State, Nigeria', hcX, 30, { width: hcW, align: 'center' });
+    doc.fontSize(8).fillColor(BLACK).font('Helvetica-Oblique')
+      .text('Motto: Excellence in Education', hcX, 42, { width: hcW, align: 'center' });
+    doc.fontSize(11).fillColor(RED).font('Helvetica-Bold')
+      .text(`${term.name.toUpperCase()} REPORT SHEET`, hcX, 56, { width: hcW, align: 'center' });
+
+    let y = badgeY + badgeSize + 8;
+
+    // ── STUDENT INFO + ATTENDANCE BOX ──
+    const infoW = Math.floor(CW * 0.65);
+    const attW = CW - infoW;
+    const attX = M + infoW;
+    const infoH = 58;
+    const fullName = `${student.userId.firstName} ${student.userId.middleName || ''} ${student.userId.lastName}`.trim();
+    const daysPresent = attendance?.daysPresent || 0;
+    const daysOpened = attendance?.daysOpened || 0;
+    const daysAbsent = daysOpened - daysPresent;
+    const attPct = daysOpened > 0 ? Math.round((daysPresent / daysOpened) * 100) : 0;
+
+    box(M, y, infoW, infoH);
+    const infoLeft = [
+      [`Name: `, fullName],
+      [`Admission No: `, student.studentId],
+      [`Class: `, student.currentClassId.name],
+    ];
+    const infoRight = [
+      [`Session: `, session.name],
+      [`Term: `, term.name],
+    ];
+    infoLeft.forEach(([label, val], i) => {
+      const iy = y + 5 + i * 15;
+      doc.fontSize(8).fillColor(BLACK).font('Helvetica-Bold').text(label, M + 4, iy, { continued: true });
+      doc.font('Helvetica').text(val, { lineBreak: false });
+    });
+    infoRight.forEach(([label, val], i) => {
+      const iy = y + 5 + i * 15;
+      doc.fontSize(8).fillColor(BLACK).font('Helvetica-Bold').text(label, M + infoW / 2 + 4, iy, { continued: true });
+      doc.font('Helvetica').text(val, { lineBreak: false });
     });
 
-    yPos += 15;
+    // Attendance box (right)
+    // Structure: | Label | Number | % (merged right cell, no horizontal lines crossing it)
+    box(attX, y, attW, infoH);
+    // Header
+    box(attX, y, attW, 14, LGRAY);
+    doc.fontSize(7.5).fillColor(BLACK).font('Helvetica-Bold')
+      .text('ATTENDANCE', attX + 2, y + 3, { width: attW - 4, align: 'center' });
 
-    // Draw subject rows
-    doc.fontSize(6).font('Helvetica');
-    scores.forEach((score, index) => {
-      const stats = subjectStats[score.subjectId._id.toString()];
-      
-      // Check if we need a new page
-      if (yPos > 700) {
-        doc.addPage();
-        yPos = 50;
+    const numColW = 22;  // width of the number column
+    const pctColW = 28;  // width of the % column (no horizontal lines)
+    const lblColW = attW - numColW - pctColW;
+
+    // Vertical dividers: after label col, after number col
+    doc.moveTo(attX + lblColW, y + 14).lineTo(attX + lblColW, y + infoH).lineWidth(LW).strokeColor(BLACK).stroke();
+    doc.moveTo(attX + lblColW + numColW, y + 14).lineTo(attX + lblColW + numColW, y + infoH).lineWidth(LW).strokeColor(BLACK).stroke();
+
+    const attRows = [
+      ['Days School Open', daysOpened.toString()],
+      ['Days Present', daysPresent.toString()],
+      ['Days Absent', daysAbsent.toString()],
+    ];
+    attRows.forEach(([label, val], i) => {
+      const ry = y + 14 + i * 15;
+      // Horizontal line only across label + number columns (not the % column)
+      doc.moveTo(attX, ry).lineTo(attX + lblColW + numColW, ry).lineWidth(LW).strokeColor(BLACK).stroke();
+      doc.fontSize(7).fillColor(BLACK).font('Helvetica')
+        .text(label, attX + 3, ry + 4, { width: lblColW - 6, lineBreak: false });
+      doc.fontSize(7).fillColor(BLACK).font('Helvetica-Bold')
+        .text(val, attX + lblColW + 2, ry + 4, { width: numColW - 4, align: 'center', lineBreak: false });
+    });
+    // % badge — clean, no lines crossing it
+    doc.fontSize(11).fillColor(BLACK).font('Helvetica-Bold')
+      .text(`${attPct}%`, attX + lblColW + numColW + 2, y + 26, { width: pctColW - 4, align: 'center' });
+
+    y += infoH + 6;
+
+    // ── SUBJECTS ANALYSIS (full width) ──
+    doc.fontSize(8).fillColor(BLACK).font('Helvetica-Bold').text('SUBJECTS ANALYSIS', M, y);
+    y += 11;
+
+    const sCols = [
+      { label: 'Subjects', w: 100, align: 'left' },
+      { label: 'CA1\n(10)', w: 24, align: 'center' },
+      { label: 'CA2\n(10)', w: 24, align: 'center' },
+      { label: 'CA3\n(10)', w: 24, align: 'center' },
+      { label: 'Exams\n(70)', w: 28, align: 'center' },
+      { label: 'Total\n(100)', w: 28, align: 'center' },
+      { label: 'Grade', w: 24, align: 'center' },
+      { label: 'Class\nAverage', w: 32, align: 'center' },
+      { label: 'Lowest\nScore', w: 28, align: 'center' },
+      { label: 'Highest\nScore', w: 28, align: 'center' },
+      { label: 'Position', w: 28, align: 'center' },
+      { label: "Teacher's\nRemark", w: 91, align: 'center' },
+    ];
+    const tW = sCols.reduce((s, c) => s + c.w, 0);
+    const tX = M;
+    const hH = 28;
+
+    box(tX, y, tW, hH, LGRAY);
+    let cx = tX;
+    sCols.forEach((col, i) => {
+      doc.fontSize(6.5).fillColor(BLACK).font('Helvetica-Bold')
+        .text(col.label, cx + 2, y + 5, { width: col.w - 4, align: col.align, lineGap: 0.5 });
+      if (i < sCols.length - 1) {
+        doc.moveTo(cx + col.w, y).lineTo(cx + col.w, y + hH).lineWidth(LW).strokeColor(BLACK).stroke();
       }
+      cx += col.w;
+    });
+    y += hH;
 
-      doc.rect(30, yPos, doc.page.width - 60, 12).stroke();
-      
-      xPos = 30;
-      const rowData = [
-        { text: score.subjectId.name, width: colWidths.subject, align: 'left' },
-        { text: score.ca1.toString(), width: colWidths.ca1, align: 'center' },
-        { text: score.ca2.toString(), width: colWidths.ca2, align: 'center' },
-        { text: score.ca3.toString(), width: colWidths.ca3, align: 'center' },
-        { text: score.exam.toString(), width: colWidths.exam, align: 'center' },
-        { text: score.total.toString(), width: colWidths.total, align: 'center' },
-        { text: score.grade, width: colWidths.grade, align: 'center' },
-        { text: stats.classAverage.toString(), width: colWidths.avg, align: 'center' },
-        { text: stats.lowestScore.toString(), width: colWidths.low, align: 'center' },
-        { text: stats.highestScore.toString(), width: colWidths.high, align: 'center' },
-        { text: stats.position.toString(), width: colWidths.pos, align: 'center' },
-        { text: score.remark, width: colWidths.remark, align: 'center' },
+    // Subject rows
+    const rowH = 14;
+    scores.forEach((score) => {
+      const stats = subjectStats[score.subjectId._id.toString()];
+      const pos = stats.posInClass;
+      const suffix = pos === 1 ? 'st' : pos === 2 ? 'nd' : pos === 3 ? 'rd' : 'th';
+      const remark = score.total >= 75 ? 'EXCELLENT' :
+        score.total >= 65 ? 'VERY GOOD' :
+        score.total >= 55 ? 'GOOD' :
+        score.total >= 50 ? 'CREDIT' :
+        score.total >= 40 ? 'PASS' : 'FAIL';
+
+      box(tX, y, tW, rowH);
+      cx = tX;
+      const cells = [
+        { text: score.subjectId.name, align: 'left' },
+        { text: score.ca1 }, { text: score.ca2 }, { text: score.ca3 },
+        { text: score.exam },
+        { text: score.total, bold: true },
+        { text: score.grade, bold: true },
+        { text: stats.classAverage },
+        { text: stats.lowestScore },
+        { text: stats.highestScore },
+        { text: `${pos}${suffix}` },
+        { text: remark },
       ];
-
-      rowData.forEach(cell => {
-        doc.text(cell.text, xPos + 2, yPos + 3, {
-          width: cell.width - 4,
-          align: cell.align,
-        });
-        xPos += cell.width;
+      cells.forEach((c, ci) => {
+        doc.fontSize(6.5).fillColor(BLACK).font(c.bold ? 'Helvetica-Bold' : 'Helvetica')
+          .text(String(c.text ?? ''), cx + 2, y + 4, { width: sCols[ci].w - 4, align: c.align || 'center', lineBreak: false });
+        if (ci < sCols.length - 1) {
+          doc.moveTo(cx + sCols[ci].w, y).lineTo(cx + sCols[ci].w, y + rowH).lineWidth(LW).strokeColor(BLACK).stroke();
+        }
+        cx += sCols[ci].w;
       });
-
-      yPos += 12;
+      y += rowH;
     });
 
-    yPos += 8;
+    // Separator gap between subject rows and summary (white space like between other tables)
+    y += 4;
 
-    // Affective Domain (Ratings)
-    if (rating) {
-      doc.fontSize(7).font('Helvetica-Bold');
-      doc.text('AFFECTIVE DOMAIN', 30, yPos);
-      yPos += 10;
+    // Analysis summary row — 4 columns
+    const anaH = 28;
+    box(tX, y, tW, anaH, LGRAY);
+    doc.moveTo(tX, y + 14).lineTo(tX + tW, y + 14).lineWidth(LW).strokeColor(BLACK).stroke();
+    const anaQ = Math.floor(tW / 4);
+    doc.moveTo(tX + anaQ, y).lineTo(tX + anaQ, y + anaH).lineWidth(LW).strokeColor(BLACK).stroke();
+    doc.moveTo(tX + anaQ * 2, y).lineTo(tX + anaQ * 2, y + anaH).lineWidth(LW).strokeColor(BLACK).stroke();
+    doc.moveTo(tX + anaQ * 3, y).lineTo(tX + anaQ * 3, y + anaH).lineWidth(LW).strokeColor(BLACK).stroke();
 
-      doc.fontSize(6).font('Helvetica');
-      const affectiveTraits = [
-        { label: 'Honesty', value: rating.honesty },
-        { label: 'Neatness', value: rating.neatness },
-        { label: 'Punctuality', value: rating.punctuality },
-        { label: 'Reliability', value: rating.reliability },
-        { label: 'Cooperation', value: rating.cooperation },
-      ];
+    const posSuffix = overallPosition === 1 ? 'st' : overallPosition === 2 ? 'nd' : overallPosition === 3 ? 'rd' : 'th';
+    const classAvgAll = (scores.reduce((s, sc) => s + subjectStats[sc.subjectId._id.toString()].classAverage, 0) / scores.length).toFixed(2);
 
-      affectiveTraits.forEach(trait => {
-        doc.text(`${trait.label}: ${trait.value}/5`, 30, yPos, { width: 100 });
-        yPos += 9;
-      });
+    doc.fontSize(7).fillColor(BLACK).font('Helvetica')
+      .text(`Subjects Offered: ${scores.length}`, tX + 4, y + 3)
+      .text(`Class Average: ${classAvgAll}`, tX + 4, y + 16);
+    doc.fontSize(7).fillColor(BLACK).font('Helvetica')
+      .text(`Marks Obtained: ${totalMarksObtained}`, tX + anaQ + 4, y + 3)
+      .text(`Marks Obtainable: ${totalMarksObtainable}`, tX + anaQ + 4, y + 16);
+    doc.fontSize(7).fillColor(BLACK).font('Helvetica')
+      .text(`Student's Average: ${average.toFixed(2)}`, tX + anaQ * 2 + 4, y + 3)
+      .text(`Position: ${overallPosition}${posSuffix}`, tX + anaQ * 2 + 4, y + 16);
+    doc.fontSize(7).fillColor(BLACK).font('Helvetica')
+      .text(`No. in Class: ${classSize}`, tX + anaQ * 3 + 4, y + 3)
+      .text(`Grade: ${overallGrade}`, tX + anaQ * 3 + 4, y + 16);
+    y += anaH + 6;
 
-      yPos -= 45; // Move back up for psychomotor column
-
-      // Psychomotor Domain
-      doc.fontSize(7).font('Helvetica-Bold');
-      doc.text('PSYCHOMOTOR DOMAIN', 150, yPos);
-      yPos += 10;
-
-      doc.fontSize(6).font('Helvetica');
-      const psychomotorTraits = [
-        { label: 'Games', value: rating.games },
-        { label: 'Creativity', value: rating.creativity },
-        { label: 'Handwriting', value: rating.handwriting },
-        { label: 'Verbal Fluency', value: rating.verbalFluency },
-        { label: 'Perceptual Ability', value: rating.perceptualAbility },
-      ];
-
-      psychomotorTraits.forEach(trait => {
-        doc.text(`${trait.label}: ${trait.value}/5`, 150, yPos, { width: 120 });
-        yPos += 9;
-      });
-
-      yPos += 10;
-    }
-
-    // Grading Scale
-    doc.fontSize(7).font('Helvetica-Bold');
-    doc.text('GRADING SCALE', 320, yPos - 45);
-    
-    doc.fontSize(6).font('Helvetica');
-    const gradingScale = [
-      '75-100: A1',
-      '70-74: B2',
-      '65-69: B3',
-      '60-64: C4',
-      '55-59: C5',
-      '50-54: C6',
-      '45-49: D7',
-      '40-44: E8',
-      '0-39: F9',
+    // ── AFFECTIVE DOMAIN | PSYCHOMOTOR | KEY TO RATINGS ──
+    const affective = [
+      ['Honesty', rating?.honesty || 0],
+      ['Neatness', rating?.neatness || 0],
+      ['Punctuality', rating?.punctuality || 0],
+      ['Reliability', rating?.reliability || 0],
+      ['Cooperation', rating?.cooperation || 0],
+    ];
+    const psychomotor = [
+      ['Games', rating?.games || 0],
+      ['Creativity', rating?.creativity || 0],
+      ['Handwriting', rating?.handwriting || 0],
+      ['Verbal Fluency', rating?.verbalFluency || 0],
+      ['Perceptual Ability', rating?.perceptualAbility || 0],
+    ];
+    const keyRatings = [
+      '1-No Observable Trait',
+      '2-Poor Level of Observable Trait',
+      '3-Fair But Acceptable Level',
+      '4-Good Level of Observable Trait',
+      '5-Excellence Degree of Observable Trait',
     ];
 
-    let gradeYPos = yPos - 35;
-    gradingScale.forEach(grade => {
-      doc.text(grade, 320, gradeYPos, { width: 80 });
-      gradeYPos += 9;
+    const col3W = Math.floor(CW / 3);
+    const rHdr = 16;
+    const rRow = 14;
+    const rBodyH = rHdr + affective.length * rRow;
+    const rValW = 40;
+
+    box(M, y, col3W, rBodyH);
+    box(M, y, col3W, rHdr, LGRAY);
+    doc.moveTo(M + col3W - rValW, y).lineTo(M + col3W - rValW, y + rBodyH).lineWidth(LW).strokeColor(BLACK).stroke();
+    doc.fontSize(7).fillColor(BLACK).font('Helvetica-Bold')
+      .text('AFFECTIVE DOMAIN', M + 2, y + 3, { width: col3W - rValW - 4 });
+    doc.fontSize(7).fillColor(BLACK).font('Helvetica-Bold')
+      .text('RATING', M + col3W - rValW + 2, y + 3, { width: rValW - 4, align: 'center' });
+    affective.forEach(([label, val], i) => {
+      const ry = y + rHdr + i * rRow;
+      doc.moveTo(M, ry).lineTo(M + col3W, ry).lineWidth(LW).strokeColor(BLACK).stroke();
+      doc.fontSize(7).fillColor(BLACK).font('Helvetica').text(label, M + 3, ry + 2, { width: col3W - rValW - 6 });
+      doc.fontSize(7).fillColor(BLACK).font('Helvetica-Bold').text(String(val), M + col3W - rValW + 2, ry + 2, { width: rValW - 4, align: 'center' });
     });
 
-    yPos += 5;
-
-    // Form Teacher's Comment
-    doc.fontSize(7).font('Helvetica-Bold');
-    doc.text("FORM TEACHER'S COMMENT", 30, yPos);
-    yPos += 10;
-
-    doc.fontSize(7).font('Helvetica');
-    doc.text(comment?.comment || 'No comment provided', 30, yPos, {
-      width: doc.page.width - 60,
+    const psyX = M + col3W;
+    box(psyX, y, col3W, rBodyH);
+    box(psyX, y, col3W, rHdr, LGRAY);
+    doc.moveTo(psyX + col3W - rValW, y).lineTo(psyX + col3W - rValW, y + rBodyH).lineWidth(LW).strokeColor(BLACK).stroke();
+    doc.fontSize(7).fillColor(BLACK).font('Helvetica-Bold')
+      .text('PSYCHOMOTOR', psyX + 2, y + 3, { width: col3W - rValW - 4 });
+    doc.fontSize(7).fillColor(BLACK).font('Helvetica-Bold')
+      .text('RATING', psyX + col3W - rValW + 2, y + 3, { width: rValW - 4, align: 'center' });
+    psychomotor.forEach(([label, val], i) => {
+      const ry = y + rHdr + i * rRow;
+      doc.moveTo(psyX, ry).lineTo(psyX + col3W, ry).lineWidth(LW).strokeColor(BLACK).stroke();
+      doc.fontSize(7).fillColor(BLACK).font('Helvetica').text(label, psyX + 3, ry + 2, { width: col3W - rValW - 6 });
+      doc.fontSize(7).fillColor(BLACK).font('Helvetica-Bold').text(String(val), psyX + col3W - rValW + 2, ry + 2, { width: rValW - 4, align: 'center' });
     });
-    yPos += 20;
 
-    // Principal's Comment
-    doc.fontSize(7).font('Helvetica-Bold');
-    doc.text("PRINCIPAL'S COMMENT", 30, yPos);
-    yPos += 10;
-
-    doc.fontSize(7).font('Helvetica');
-    doc.text(principalComment, 30, yPos, {
-      width: doc.page.width - 60,
+    const keyX = M + col3W * 2;
+    const keyW = CW - col3W * 2;
+    box(keyX, y, keyW, rBodyH);
+    box(keyX, y, keyW, rHdr, LGRAY);
+    doc.fontSize(7).fillColor(BLACK).font('Helvetica-Bold')
+      .text('KEY TO RATINGS', keyX + 2, y + 3, { width: keyW - 4, align: 'center' });
+    keyRatings.forEach((k, i) => {
+      const ry = y + rHdr + i * rRow;
+      doc.moveTo(keyX, ry).lineTo(keyX + keyW, ry).lineWidth(LW).strokeColor(BLACK).stroke();
+      doc.fontSize(6.5).fillColor(BLACK).font('Helvetica').text(k, keyX + 3, ry + 2, { width: keyW - 6 });
     });
-    yPos += 20;
+    y += rBodyH + 6;
 
-    // Student Average and Decision
-    doc.fontSize(8).font('Helvetica-Bold');
-    doc.text(`Term Average: ${average.toFixed(2)}%`, 30, yPos);
-    doc.text(`Decision: ${decision}`, 300, yPos);
-    yPos += 15;
+    // ── ACADEMIC GRADING SCALE BOX ──
+    const gradeScale = [
+      ['A1', '75-100', 'Excellent'], ['B2', '70-74', 'Very Good'], ['B3', '65-69', 'Good'],
+      ['C4', '60-64', 'Upper Credit'], ['C5', '55-59', 'Credit'], ['C6', '50-54', 'Lower Credit'],
+      ['D7', '45-49', 'Pass'], ['D8', '40-44', 'Weak Pass'], ['F9', '0-39', 'Fail'],
+    ];
+    const gsH = 46;
+    box(M, y, CW, gsH);
+    doc.fontSize(8).fillColor(BLACK).font('Helvetica-Bold').text('Academic Grading Scale', M + 4, y + 4);
+    const gsColW = Math.floor(CW / 3);
+    gradeScale.forEach((item, i) => {
+      const col = i % 3;
+      const row = Math.floor(i / 3);
+      const gx = M + col * gsColW + 4;
+      const gy = y + 16 + row * 10;
+      doc.fontSize(7).fillColor(BLACK).font('Helvetica-Bold').text(`${item[0]}  `, gx, gy, { continued: true });
+      doc.font('Helvetica').text(`${item[1]}  `, { continued: true });
+      doc.font('Helvetica-Oblique').text(item[2]);
+    });
+    y += gsH + 5;
 
-    // Next Term Information
-    doc.fontSize(7).font('Helvetica-Bold');
-    doc.text('NEXT TERM INFORMATION', 30, yPos);
-    yPos += 10;
+    // ── COMMENTS + NAMES + SIGNATURES BOX ──
+    // Layout: [Comments area (left)] | [Principal Signature (right)]
+    // Row 1: Form Teacher Comment | Name | Signature line
+    // Row 2: Principal Comment | Name | (principal sig in right col)
+    const sigColW = 100;
+    const commentAreaW = CW - sigColW;
+    const ftRowH = 20;
+    const pcRowH = 20;
+    const totalCommentH = ftRowH + pcRowH;
 
-    doc.fontSize(7).font('Helvetica');
-    
-    // Determine fee based on class level
-    let fee = 0;
-    let otherCharges = 0;
+    // Outer boxes
+    box(M, y, commentAreaW, totalCommentH);
+    box(M + commentAreaW, y, sigColW, totalCommentH);
+
+    // Divider between ft row and pc row
+    doc.moveTo(M, y + ftRowH).lineTo(M + commentAreaW, y + ftRowH).lineWidth(LW).strokeColor(BLACK).stroke();
+
+    // Form teacher row: [Comment text] | [Name] | [Sig line]
+    // Split comment area into: comment(50%) | name(30%) | sig(20%)
+    const ftComW = Math.floor(commentAreaW * 0.48);
+    const ftNameW = Math.floor(commentAreaW * 0.32);
+    const ftSigW = commentAreaW - ftComW - ftNameW;
+
+    doc.moveTo(M + ftComW, y).lineTo(M + ftComW, y + ftRowH).lineWidth(LW).strokeColor(BLACK).stroke();
+    doc.moveTo(M + ftComW + ftNameW, y).lineTo(M + ftComW + ftNameW, y + ftRowH).lineWidth(LW).strokeColor(BLACK).stroke();
+
+    doc.fontSize(7).fillColor(BLACK).font('Helvetica-Bold').text("Form Teacher's Comment: ", M + 3, y + 3, { continued: true });
+    doc.font('Helvetica').text(comment?.comment || 'No comment', { width: ftComW - 6, lineBreak: false });
+    doc.fontSize(7).fillColor(BLACK).font('Helvetica-Bold').text('Name: ', M + ftComW + 3, y + 3, { continued: true });
+    doc.font('Helvetica-Bold').text(classTeacherName || '_______________', { width: ftNameW - 10, lineBreak: false });
+    doc.fontSize(7).fillColor(BLACK).font('Helvetica-Bold').text('Sign:', M + ftComW + ftNameW + 3, y + 3);
+    doc.moveTo(M + ftComW + ftNameW + 22, y + 15).lineTo(M + commentAreaW - 3, y + 15).lineWidth(0.8).strokeColor(BLACK).stroke();
+
+    // Principal row: [Comment text] | [Name] | [Sig in right col]
+    const pcComW = Math.floor(commentAreaW * 0.48);
+    const pcNameW = commentAreaW - pcComW;
+
+    doc.moveTo(M + pcComW, y + ftRowH).lineTo(M + pcComW, y + totalCommentH).lineWidth(LW).strokeColor(BLACK).stroke();
+
+    doc.fontSize(7).fillColor(BLACK).font('Helvetica-Bold').text("Principal's Comment: ", M + 3, y + ftRowH + 3, { continued: true });
+    doc.font('Helvetica').text(principalComment, { width: pcComW - 6, lineBreak: false });
+    doc.fontSize(7).fillColor(BLACK).font('Helvetica-Bold').text('Name: ', M + pcComW + 3, y + ftRowH + 3, { continued: true });
+    doc.font('Helvetica-Bold').text(principalName || '_______________', { width: pcNameW - 10, lineBreak: false });
+
+    // Principal signature column (right)
+    doc.fontSize(7.5).fillColor(BLACK).font('Helvetica-Bold')
+      .text("Principal's\nSignature", M + commentAreaW + 4, y + 4, { width: sigColW - 8, align: 'center' });
+    doc.moveTo(M + commentAreaW + 8, y + totalCommentH - 5).lineTo(M + commentAreaW + sigColW - 8, y + totalCommentH - 5)
+      .lineWidth(0.8).strokeColor(BLACK).stroke();
+
+    y += totalCommentH + 4;
+
+    // ── DECISION ROW ──
+    const decisionH = 18;
+    const decisionColor = decision === 'PASS' ? GREEN : RED;
+    const resumptionDate = term.resumptionDate
+      ? new Date(term.resumptionDate).toISOString().split('T')[0]
+      : 'TBA';
+    box(M, y, CW / 2, decisionH);
+    box(M + CW / 2, y, CW / 2, decisionH);
+    doc.fontSize(8).fillColor(BLACK).font('Helvetica-Bold').text('DECISION: ', M + 4, y + 5, { continued: true });
+    doc.fillColor(decisionColor).text(
+      decision === 'PASS' ? 'PASS' : 'FAIL',
+      { lineBreak: false }
+    );
+    doc.fontSize(8).fillColor(BLACK).font('Helvetica-Bold')
+      .text(`RESUMPTION DATE FOR NEXT TERM: ${resumptionDate}`, M + CW / 2 + 4, y + 5, { width: CW / 2 - 8 });
+    y += decisionH + 3;
+
+    // ── FEES ROW ──
     const className = student.currentClassId.name;
-    
-    if (className.startsWith('JSS')) {
-      fee = term.jssFees || 0;
-      otherCharges = term.jssOtherCharges || 0;
-    } else if (className.startsWith('SS')) {
-      fee = term.sssFees || 0;
-      otherCharges = term.sssOtherCharges || 0;
-    }
+    const fee = className.startsWith('JSS') ? (term.jssFees || 0) : (term.sssFees || 0);
+    const otherCharges = className.startsWith('JSS') ? (term.jssOtherCharges || 0) : (term.sssOtherCharges || 0);
+    const feesH = 18;
+    box(M, y, CW, feesH);
+    doc.fontSize(8).fillColor(BLACK).font('Helvetica-Bold')
+      .text(`NEXT TERM SCHOOL FEES: ₦${fee.toLocaleString()}     OTHER CHARGES: ₦${otherCharges.toLocaleString()}     TOTAL: ₦${(fee + otherCharges).toLocaleString()}`,
+        M + 4, y + 5, { width: CW - 8 });
 
-    doc.text(`Resumption Date: ${term.resumptionDate ? new Date(term.resumptionDate).toLocaleDateString() : 'TBA'}`, 30, yPos);
-    yPos += 10;
-    doc.text(`School Fees: ₦${fee.toLocaleString()}`, 30, yPos);
-    yPos += 10;
-    doc.text(`Other Charges: ₦${otherCharges.toLocaleString()}`, 30, yPos);
-    yPos += 10;
-    doc.text(`Total: ₦${(fee + otherCharges).toLocaleString()}`, 30, yPos);
+    // ── FOOTER ──
+    doc.fontSize(6).fillColor('#888888').font('Helvetica-Oblique')
+      .text('Developed by Raphael Zaaya', M, doc.page.height - 18, { width: CW, align: 'center' });
 
-    // Footer
-    const footerY = doc.page.height - 30;
-    doc.fontSize(6)
-      .font('Helvetica-Oblique')
-      .text('Developed by Raphael Zaaya', 30, footerY, {
-        align: 'center',
-        width: doc.page.width - 60,
-      });
-
-    // Finalize the PDF
     doc.end();
   } catch (error) {
     console.error('Error generating result sheet:', error);
-    
-    // If headers haven't been sent yet, send error response
     if (!res.headersSent) {
-      res.status(500).json({
-        success: false,
-        message: 'Error generating result sheet',
-        error: error.message,
-      });
+      res.status(500).json({ success: false, message: 'Error generating result sheet', error: error.message });
     }
   }
 };
@@ -2213,263 +2257,185 @@ export const generateResultSheet = async (req, res) => {
 export const generateCASheet = async (req, res) => {
   try {
     const { classId, termId, sessionId } = req.params;
+    const { subjectId } = req.query;
 
-    // Validate required parameters
     if (!classId || !termId || !sessionId) {
-      return res.status(400).json({
-        success: false,
-        message: 'Class, term, and session are required',
-      });
+      return res.status(400).json({ success: false, message: 'Class, term, and session are required' });
     }
 
-    // Verify that class, session, and term exist
     const [classDoc, session, term] = await Promise.all([
       Class.findById(classId),
       Session.findById(sessionId),
       Term.findById(termId),
     ]);
+    if (!classDoc) return res.status(404).json({ success: false, message: 'Class not found' });
+    if (!session) return res.status(404).json({ success: false, message: 'Session not found' });
+    if (!term) return res.status(404).json({ success: false, message: 'Term not found' });
 
-    if (!classDoc) {
-      return res.status(404).json({
-        success: false,
-        message: 'Class not found',
-      });
-    }
+    let subjectDoc = null;
+    if (subjectId) subjectDoc = await Subject.findById(subjectId);
 
-    if (!session) {
-      return res.status(404).json({
-        success: false,
-        message: 'Session not found',
-      });
-    }
-
-    if (!term) {
-      return res.status(404).json({
-        success: false,
-        message: 'Term not found',
-      });
-    }
-
-    // Get all students in the class
     const students = await Student.find({ currentClassId: classId })
       .populate('userId', 'firstName middleName lastName')
       .sort({ studentId: 1 });
 
     if (students.length === 0) {
-      return res.status(404).json({
-        success: false,
-        message: 'No students found in this class',
-      });
+      return res.status(404).json({ success: false, message: 'No students found in this class' });
     }
 
-    // Import PDFKit
     const PDFDocument = (await import('pdfkit')).default;
-    const doc = new PDFDocument({
-      size: 'A4',
-      margin: 50,
-      layout: 'portrait',
-    });
+    const doc = new PDFDocument({ size: 'A4', margin: 0, layout: 'portrait' });
 
-    // Set response headers for PDF download
     res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader(
-      'Content-Disposition',
-      `attachment; filename=CA_Sheet_${classDoc.name.replace(/\s+/g, '_')}_${term.name.replace(/\s+/g, '_')}_${session.name.replace(/\//g, '-')}.pdf`
-    );
-
-    // Pipe the PDF to the response
+    res.setHeader('Content-Disposition',
+      `attachment; filename=CA_Sheet_${classDoc.name.replace(/\s+/g, '_')}_${term.name.replace(/\s+/g, '_')}_${session.name.replace(/\//g, '-')}.pdf`);
     doc.pipe(res);
 
-    // School Information
-    const schoolName = "St. Raphael's Secondary School, Ushongo";
-    const schoolAddress = 'Ushongo, Benue State, Nigeria';
+    const W = doc.page.width;
+    const MARGIN = 30;
+    const CW = W - MARGIN * 2;
+    const NAVY = '#1a3a5c', LGRAY = '#f0f4f8', MGRAY = '#d0d8e4', DGRAY = '#4a5568', WHITE = '#ffffff', RED = '#c0392b';
 
-    // Add watermark (school badge) - semi-transparent text as placeholder
-    doc.save();
-    doc.opacity(0.1);
-    doc.fontSize(60)
-      .fillColor('#000000')
-      .text('SCHOOL BADGE', 150, 350, {
-        align: 'center',
-        width: 300,
+    const fs = await import('fs');
+    const badgePathCA = '../frontend/public/images/schbadge.jfif';
+    const badgeSizeCA = 72, badgeXCA = MARGIN, badgeYCA = 9;
+
+    // Watermark — badge image
+    if (fs.existsSync(badgePathCA)) {
+      doc.save();
+      doc.opacity(0.06);
+      doc.image(badgePathCA, W / 2 - 120, doc.page.height / 2 - 120, { width: 240, height: 240 });
+      doc.restore();
+    } else {
+      doc.save();
+      doc.opacity(0.04);
+      doc.fontSize(90).fillColor('#888888').font('Helvetica-Bold').text("RAPHAEL'S ACADEMY", 60, 280, { width: 480, align: 'center' });
+      doc.restore();
+    }
+
+    // Header (white background)
+    // School badge
+    const badgePath = badgePathCA;
+    const badgeSize = badgeSizeCA, badgeX = badgeXCA, badgeY = badgeYCA;
+    if (fs.existsSync(badgePath)) {
+      doc.save();
+      doc.circle(badgeX + badgeSize / 2, badgeY + badgeSize / 2, badgeSize / 2).clip();
+      doc.image(badgePath, badgeX, badgeY, { width: badgeSize, height: badgeSize });
+      doc.restore();
+    } else {
+      doc.circle(badgeX + badgeSize / 2, badgeY + badgeSize / 2, badgeSize / 2).fillAndStroke('#cccccc', '#999999');
+      doc.fontSize(9).fillColor('#000000').font('Helvetica-Bold').text('SP', badgeX, badgeY + 30, { width: badgeSize, align: 'center' });
+    }
+
+    doc.fontSize(15).fillColor('#000000').font('Helvetica-Bold')
+      .text("RAPHAEL'S ACADEMY SCHOOL", MARGIN + badgeSize + 8, 12, { width: CW - badgeSize - 8, align: 'center' });
+    doc.fontSize(8).fillColor('#000000').font('Helvetica')
+      .text('Benue State, Nigeria', MARGIN + badgeSize + 8, 31, { width: CW - badgeSize - 8, align: 'center' });
+    doc.fontSize(8).fillColor('#000000').font('Helvetica-Oblique')
+      .text('Motto: Excellence in Education', MARGIN + badgeSize + 8, 43, { width: CW - badgeSize - 8, align: 'center' });
+    // Title in red text (no background)
+    doc.fontSize(10).fillColor(RED).font('Helvetica-Bold')
+      .text('CONTINUOUS ASSESSMENT SHEET', MARGIN + badgeSize + 8, 57, { width: CW - badgeSize - 8, align: 'center' });
+
+    let y = 98;
+
+    // Info row
+    doc.rect(MARGIN, y, CW, 36).fill(WHITE).stroke('#000000');
+    doc.fontSize(8).fillColor('#000000').font('Helvetica-Bold');
+    doc.text('Session:', MARGIN + 6, y + 6); doc.text('Term:', MARGIN + 6, y + 20);
+    doc.fontSize(8).fillColor('#000000').font('Helvetica');
+    doc.text(session.name, MARGIN + 46, y + 6); doc.text(term.name, MARGIN + 36, y + 20);
+    doc.fontSize(8).fillColor('#000000').font('Helvetica-Bold');
+    doc.text('Class:', MARGIN + 180, y + 6); doc.text('Subject:', MARGIN + 180, y + 20);
+    doc.fontSize(8).fillColor('#000000').font('Helvetica');
+    doc.text(classDoc.name, MARGIN + 210, y + 6);
+    doc.text(subjectDoc ? subjectDoc.name : 'All Subjects', MARGIN + 218, y + 20);
+    doc.fontSize(8).fillColor('#000000').font('Helvetica-Bold').text('Total Students:', MARGIN + 360, y + 6);
+    doc.fontSize(8).fillColor('#000000').font('Helvetica').text(students.length.toString(), MARGIN + 440, y + 6);
+    y += 42;
+
+    // Table
+    const cols = [
+      { label: 'S/N', w: 30, align: 'center' },
+      { label: 'ID Number', w: 80, align: 'center' },
+      { label: 'Student Names', w: 160, align: 'left' },
+      { label: 'CA1\n(10)', w: 50, align: 'center' },
+      { label: 'CA2\n(10)', w: 50, align: 'center' },
+      { label: 'CA3\n(10)', w: 50, align: 'center' },
+      { label: 'Exams\n(70)', w: 55, align: 'center' },
+      { label: 'Total\n(100)', w: 60, align: 'center' },
+    ];
+    const tableW = cols.reduce((s, c) => s + c.w, 0);
+    const tableLeft = MARGIN + Math.floor((CW - tableW) / 2);
+    const LW = 0.5;
+
+    const drawHeader = (startY) => {
+      // Closed box for header
+      doc.rect(tableLeft, startY, tableW, 24).fillAndStroke('#f5f5f5', '#000000');
+      let hx = tableLeft;
+      cols.forEach((col, i) => {
+        doc.fontSize(7).fillColor('#000000').font('Helvetica-Bold')
+          .text(col.label, hx + 2, startY + 4, { width: col.w - 4, align: col.align, lineGap: 0.5 });
+        if (i < cols.length - 1) {
+          doc.moveTo(hx + col.w, startY).lineTo(hx + col.w, startY + 24).lineWidth(LW).strokeColor('#000000').stroke();
+        }
+        hx += col.w;
       });
-    doc.restore();
-
-    // Header - School Name
-    doc.fontSize(18)
-      .fillColor('#000000')
-      .font('Helvetica-Bold')
-      .text(schoolName, 50, 50, {
-        align: 'center',
-        width: doc.page.width - 100,
-      });
-
-    // School Address
-    doc.fontSize(10)
-      .font('Helvetica')
-      .text(schoolAddress, 50, 75, {
-        align: 'center',
-        width: doc.page.width - 100,
-      });
-
-    // Title
-    doc.fontSize(14)
-      .font('Helvetica-Bold')
-      .text('CONTINUOUS ASSESSMENT SHEET', 50, 100, {
-        align: 'center',
-        width: doc.page.width - 100,
-      });
-
-    // Session, Term, and Class Information
-    doc.fontSize(11)
-      .font('Helvetica')
-      .text(`Session: ${session.name}`, 50, 125);
-    
-    doc.text(`Term: ${term.name}`, 50, 140);
-    
-    doc.text(`Class: ${classDoc.name}`, 50, 155);
-
-    // Table setup
-    const tableTop = 185;
-    const tableLeft = 50;
-    const rowHeight = 25;
-    const columnWidths = {
-      sn: 40,
-      idNumber: 90,
-      names: 180,
-      ca1: 45,
-      ca2: 45,
-      ca3: 45,
-      exams: 50,
     };
 
-    // Calculate total table width
-    const tableWidth = Object.values(columnWidths).reduce((sum, width) => sum + width, 0);
+    drawHeader(y);
+    y += 24;
 
-    // Draw table header
-    let currentX = tableLeft;
-    let currentY = tableTop;
-
-    // Header background
-    doc.rect(tableLeft, currentY, tableWidth, rowHeight)
-      .fillAndStroke('#e0e0e0', '#000000');
-
-    // Header text
-    doc.fillColor('#000000')
-      .fontSize(10)
-      .font('Helvetica-Bold');
-
-    const headers = [
-      { text: 'S/N', width: columnWidths.sn },
-      { text: 'ID Number', width: columnWidths.idNumber },
-      { text: 'Names', width: columnWidths.names },
-      { text: 'CA1', width: columnWidths.ca1 },
-      { text: 'CA2', width: columnWidths.ca2 },
-      { text: 'CA3', width: columnWidths.ca3 },
-      { text: 'Exams', width: columnWidths.exams },
-    ];
-
-    currentX = tableLeft;
-    headers.forEach((header) => {
-      doc.text(header.text, currentX + 5, currentY + 8, {
-        width: header.width - 10,
-        align: 'center',
-      });
-      currentX += header.width;
-    });
-
-    currentY += rowHeight;
-
-    // Draw table rows for students
-    doc.font('Helvetica').fontSize(9);
-
-    students.forEach((student, index) => {
-      // Check if we need a new page
-      if (currentY + rowHeight > doc.page.height - 50) {
-        doc.addPage();
-        currentY = 50;
-
-        // Redraw header on new page
-        currentX = tableLeft;
-        doc.rect(tableLeft, currentY, tableWidth, rowHeight)
-          .fillAndStroke('#e0e0e0', '#000000');
-
-        doc.fillColor('#000000')
-          .fontSize(10)
-          .font('Helvetica-Bold');
-
-        currentX = tableLeft;
-        headers.forEach((header) => {
-          doc.text(header.text, currentX + 5, currentY + 8, {
-            width: header.width - 10,
-            align: 'center',
-          });
-          currentX += header.width;
-        });
-
-        currentY += rowHeight;
-        doc.font('Helvetica').fontSize(9);
+    const rowH = 20;
+    students.forEach((student, idx) => {
+      if (y + rowH > doc.page.height - 50) {
+        doc.addPage(); y = 40;
+        drawHeader(y);
+        y += 24;
       }
 
-      // Draw row border
-      doc.rect(tableLeft, currentY, tableWidth, rowHeight)
-        .stroke('#000000');
-
-      // Draw cell borders
-      currentX = tableLeft;
-      Object.values(columnWidths).forEach((width) => {
-        doc.moveTo(currentX, currentY)
-          .lineTo(currentX, currentY + rowHeight)
-          .stroke();
-        currentX += width;
+      // Closed row box
+      doc.rect(tableLeft, y, tableW, rowH).fillAndStroke(WHITE, '#000000');
+      let rx = tableLeft;
+      cols.forEach((col, i) => {
+        if (i < cols.length - 1) {
+          doc.moveTo(rx + col.w, y).lineTo(rx + col.w, y + rowH).lineWidth(LW).strokeColor('#000000').stroke();
+        }
+        rx += col.w;
       });
 
-      // Fill row data
-      currentX = tableLeft;
       const fullName = `${student.userId.firstName} ${student.userId.middleName || ''} ${student.userId.lastName}`.trim();
-
-      const rowData = [
-        { text: (index + 1).toString(), width: columnWidths.sn, align: 'center' },
-        { text: student.studentId, width: columnWidths.idNumber, align: 'center' },
-        { text: fullName, width: columnWidths.names, align: 'left' },
-        { text: '', width: columnWidths.ca1, align: 'center' },
-        { text: '', width: columnWidths.ca2, align: 'center' },
-        { text: '', width: columnWidths.ca3, align: 'center' },
-        { text: '', width: columnWidths.exams, align: 'center' },
-      ];
-
-      rowData.forEach((cell) => {
-        doc.text(cell.text, currentX + 5, currentY + 8, {
-          width: cell.width - 10,
-          align: cell.align,
-        });
-        currentX += cell.width;
+      let cx = tableLeft;
+      [
+        { text: (idx + 1).toString(), align: 'center' },
+        { text: student.studentId, align: 'center' },
+        { text: fullName, align: 'left' },
+        { text: '', align: 'center' }, { text: '', align: 'center' },
+        { text: '', align: 'center' }, { text: '', align: 'center' }, { text: '', align: 'center' },
+      ].forEach((cell, ci) => {
+        doc.fontSize(7.5).fillColor('#000000').font('Helvetica')
+          .text(cell.text, cx + 3, y + 6, { width: cols[ci].w - 6, align: cell.align });
+        cx += cols[ci].w;
       });
-
-      currentY += rowHeight;
+      y += rowH;
     });
+    y += 16;
+    doc.fontSize(8).fillColor('#000000').font('Helvetica-Bold');
+    doc.text("Class Teacher's Signature: ________________________", MARGIN, y);
+    doc.text("Date: ________________________", MARGIN + 320, y);
+    y += 20;
+    doc.fontSize(7).fillColor('#000000').font('Helvetica-Oblique')
+      .text('This sheet is to be filled and returned to the Exam Officer after assessment.', MARGIN, y, { width: CW, align: 'center' });
 
     // Footer
-    const footerY = doc.page.height - 40;
-    doc.fontSize(8)
-      .font('Helvetica-Oblique')
-      .text('Developed by Raphael Zaaya', 50, footerY, {
-        align: 'center',
-        width: doc.page.width - 100,
-      });
+    doc.fontSize(6).fillColor('#888888').font('Helvetica-Oblique')
+      .text('Developed by Raphael Zaaya', MARGIN, doc.page.height - 18, { width: CW, align: 'center' });
 
-    // Finalize the PDF
     doc.end();
   } catch (error) {
     console.error('Error generating CA sheet:', error);
-    
-    // If headers haven't been sent yet, send error response
     if (!res.headersSent) {
-      res.status(500).json({
-        success: false,
-        message: 'Error generating CA sheet',
-        error: error.message,
-      });
+      res.status(500).json({ success: false, message: 'Error generating CA sheet', error: error.message });
     }
   }
 };
@@ -2619,8 +2585,8 @@ export const generateYearlyBroadsheet = async (req, res) => {
     doc.pipe(res);
 
     // School Information
-    const schoolName = "St. Raphael's Secondary School, Ushongo";
-    const schoolAddress = 'Ushongo, Benue State, Nigeria';
+    const schoolName = "Raphael's Academy School";
+    const schoolAddress = 'Benue State, Nigeria';
 
     // Add watermark (school badge) - semi-transparent text as placeholder
     doc.save();
@@ -3031,58 +2997,33 @@ export const generateTermlyBroadsheet = async (req, res) => {
     doc.pipe(res);
 
     // School Information
-    const schoolName = "St. Raphael's Secondary School, Ushongo";
-    const schoolAddress = 'Ushongo, Benue State, Nigeria';
+    const schoolName = "Raphael's Academy School";
+    const schoolAddress = 'Benue State, Nigeria';
 
-    // Add watermark (school badge) - semi-transparent text as placeholder
-    doc.save();
-    doc.opacity(0.05);
-    doc.fontSize(80)
-      .fillColor('#000000')
-      .text('SCHOOL\nBADGE', 300, 250, {
-        align: 'center',
-        width: 200,
-      });
-    doc.restore();
+    // Add watermark badge image
+    const fsBs = await import('fs');
+    const badgePathBs = '../frontend/public/images/schbadge.jfif';
+    if (fsBs.existsSync(badgePathBs)) {
+      doc.save();
+      doc.opacity(0.05);
+      doc.image(badgePathBs, doc.page.width / 2 - 100, doc.page.height / 2 - 100, { width: 200, height: 200 });
+      doc.restore();
+    }
 
-    // Header - School Name
-    doc.fontSize(16)
-      .fillColor('#000000')
-      .font('Helvetica-Bold')
-      .text(schoolName, 30, 30, {
-        align: 'center',
-        width: doc.page.width - 60,
-      });
-
-    // School Address
-    doc.fontSize(9)
-      .font('Helvetica')
-      .text(schoolAddress, 30, 50, {
-        align: 'center',
-        width: doc.page.width - 60,
-      });
-
-    // Title
-    doc.fontSize(12)
-      .font('Helvetica-Bold')
-      .text('TERMLY BROADSHEET', 30, 68, {
-        align: 'center',
-        width: doc.page.width - 60,
-      });
-
-    // Session, Term, and Class Information
-    doc.fontSize(10)
-      .font('Helvetica')
-      .text(`Session: ${session.name}`, 30, 88);
-    
-    doc.text(`Term: ${term.name}`, 30, 103);
-    
-    doc.text(`Class: ${classDoc.name}`, 30, 118);
+    // Header
+    doc.fontSize(14).fillColor('#000000').font('Helvetica-Bold')
+      .text(schoolName, 30, 20, { align: 'center', width: doc.page.width - 60 });
+    doc.fontSize(8).font('Helvetica')
+      .text(schoolAddress, 30, 36, { align: 'center', width: doc.page.width - 60 });
+    doc.fontSize(11).font('Helvetica-Bold')
+      .text('TERMLY BROADSHEET', 30, 50, { align: 'center', width: doc.page.width - 60 });
+    doc.fontSize(8).font('Helvetica')
+      .text(`Session: ${session.name}   |   Term: ${term.name}   |   Class: ${classDoc.name}`, 30, 65, { align: 'center', width: doc.page.width - 60 });
 
     // Table setup
-    const tableTop = 140;
+    const tableTop = 80;
     const tableLeft = 30;
-    const rowHeight = 20;
+    const rowHeight = 18;
     
     // Calculate column widths
     const baseColWidths = {
@@ -3242,11 +3183,9 @@ export const generateTermlyBroadsheet = async (req, res) => {
       currentY += rowHeight;
     });
 
-    // Footer
-    const footerY = doc.page.height - 25;
-    doc.fontSize(7)
-      .font('Helvetica-Oblique')
-      .text('Developed by Raphael Zaaya', 30, footerY, {
+    // Footer — placed right after last row, not at fixed page bottom
+    doc.fontSize(7).font('Helvetica-Oblique')
+      .text('Developed by Raphael Zaaya', 30, currentY + 6, {
         align: 'center',
         width: doc.page.width - 60,
       });
@@ -3393,8 +3332,8 @@ export const generateIndividualYearlyResult = async (req, res) => {
     doc.pipe(res);
 
     // School Information
-    const schoolName = "St. Raphael's Secondary School, Ushongo";
-    const schoolAddress = 'Ushongo, Benue State, Nigeria';
+    const schoolName = "Raphael's Academy School";
+    const schoolAddress = 'Benue State, Nigeria';
     const schoolMotto = 'Excellence in Education';
 
     // Add watermark (school badge) - semi-transparent text as placeholder
@@ -3802,53 +3741,28 @@ export const generateTimetablePDF = async (req, res) => {
     doc.pipe(res);
 
     // School Information
-    const schoolName = "St. Raphael's Secondary School, Ushongo";
-    const schoolAddress = 'Ushongo, Benue State, Nigeria';
+    const schoolName = "Raphael's Academy School";
+    const schoolAddress = 'Benue State, Nigeria';
 
-    // Add watermark (school badge) - semi-transparent text as placeholder
-    doc.save();
-    doc.opacity(0.05);
-    doc.fontSize(80)
-      .fillColor('#000000')
-      .text('SCHOOL\nBADGE', 300, 250, {
-        align: 'center',
-        width: 200,
-      });
-    doc.restore();
+    // Add watermark badge image
+    const fsTt = await import('fs');
+    const badgePathTt = '../frontend/public/images/schbadge.jfif';
+    if (fsTt.existsSync(badgePathTt)) {
+      doc.save();
+      doc.opacity(0.05);
+      doc.image(badgePathTt, doc.page.width / 2 - 100, doc.page.height / 2 - 100, { width: 200, height: 200 });
+      doc.restore();
+    }
 
-    // Header - School Name
-    doc.fontSize(16)
-      .fillColor('#000000')
-      .font('Helvetica-Bold')
-      .text(schoolName, 30, 30, {
-        align: 'center',
-        width: doc.page.width - 60,
-      });
-
-    // School Address
-    doc.fontSize(9)
-      .font('Helvetica')
-      .text(schoolAddress, 30, 50, {
-        align: 'center',
-        width: doc.page.width - 60,
-      });
-
-    // Title
-    doc.fontSize(12)
-      .font('Helvetica-Bold')
-      .text('CLASS TIMETABLE', 30, 68, {
-        align: 'center',
-        width: doc.page.width - 60,
-      });
-
-    // Session, Term, and Class Information
-    doc.fontSize(10)
-      .font('Helvetica')
-      .text(`Session: ${timetable.sessionId.name}`, 30, 88);
-    
-    doc.text(`Term: ${timetable.termId.name}`, 30, 103);
-    
-    doc.text(`Class: ${timetable.classId.name}`, 30, 118);
+    // Header
+    doc.fontSize(14).fillColor('#000000').font('Helvetica-Bold')
+      .text(schoolName, 30, 20, { align: 'center', width: doc.page.width - 60 });
+    doc.fontSize(8).font('Helvetica')
+      .text(schoolAddress, 30, 36, { align: 'center', width: doc.page.width - 60 });
+    doc.fontSize(11).font('Helvetica-Bold')
+      .text('CLASS TIMETABLE', 30, 50, { align: 'center', width: doc.page.width - 60 });
+    doc.fontSize(8).font('Helvetica')
+      .text(`Session: ${timetable.sessionId.name}   |   Term: ${timetable.termId.name}   |   Class: ${timetable.classId.name}`, 30, 65, { align: 'center', width: doc.page.width - 60 });
 
     // Organize slots by day and time
     const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
@@ -3874,12 +3788,15 @@ export const generateTimetablePDF = async (req, res) => {
       return timeA[0] * 60 + timeA[1] - (timeB[0] * 60 + timeB[1]);
     });
 
-    // Table setup
-    const tableTop = 140;
+    // Table setup — fit everything on one page with larger fonts
+    const tableTop = 80;
     const tableLeft = 30;
-    const rowHeight = 25;
-    const timeColWidth = 80;
-    const dayColWidth = (doc.page.width - 60 - timeColWidth) / 5; // Divide remaining width by 5 days
+    const availableHeight = doc.page.height - tableTop - 30; // leave 30px for footer
+    const numRows = sortedTimeSlots.length;
+    // Calculate row height to fill the page
+    const rowHeight = Math.max(30, Math.floor(availableHeight / (numRows + 1))); // +1 for header
+    const timeColWidth = 85;
+    const dayColWidth = (doc.page.width - 60 - timeColWidth) / 5;
 
     // Draw table header
     let currentY = tableTop;
@@ -3890,11 +3807,11 @@ export const generateTimetablePDF = async (req, res) => {
 
     // Header text
     doc.fillColor('#000000')
-      .fontSize(10)
+      .fontSize(11)
       .font('Helvetica-Bold');
 
     // Time column header
-    doc.text('Time', tableLeft + 5, currentY + 8, {
+    doc.text('Time', tableLeft + 5, currentY + (rowHeight - 13) / 2, {
       width: timeColWidth - 10,
       align: 'center',
     });
@@ -3902,7 +3819,7 @@ export const generateTimetablePDF = async (req, res) => {
     // Day headers
     let currentX = tableLeft + timeColWidth;
     days.forEach(day => {
-      doc.text(day, currentX + 5, currentY + 8, {
+      doc.text(day, currentX + 5, currentY + (rowHeight - 13) / 2, {
         width: dayColWidth - 10,
         align: 'center',
       });
@@ -3912,7 +3829,7 @@ export const generateTimetablePDF = async (req, res) => {
     currentY += rowHeight;
 
     // Draw table rows
-    doc.font('Helvetica').fontSize(8);
+    doc.font('Helvetica').fontSize(9);
 
     sortedTimeSlots.forEach(timeSlot => {
       // Check if we need a new page
@@ -3925,17 +3842,17 @@ export const generateTimetablePDF = async (req, res) => {
           .fillAndStroke('#e0e0e0', '#000000');
 
         doc.fillColor('#000000')
-          .fontSize(10)
+          .fontSize(11)
           .font('Helvetica-Bold');
 
-        doc.text('Time', tableLeft + 5, currentY + 8, {
+        doc.text('Time', tableLeft + 5, currentY + (rowHeight - 13) / 2, {
           width: timeColWidth - 10,
           align: 'center',
         });
 
         currentX = tableLeft + timeColWidth;
         days.forEach(day => {
-          doc.text(day, currentX + 5, currentY + 8, {
+          doc.text(day, currentX + 5, currentY + (rowHeight - 13) / 2, {
             width: dayColWidth - 10,
             align: 'center',
           });
@@ -3943,36 +3860,26 @@ export const generateTimetablePDF = async (req, res) => {
         });
 
         currentY += rowHeight;
-        doc.font('Helvetica').fontSize(8);
+        doc.font('Helvetica').fontSize(9);
       }
 
       // Draw row border
       doc.rect(tableLeft, currentY, doc.page.width - 60, rowHeight)
         .stroke('#000000');
 
-      // Draw vertical borders
-      currentX = tableLeft;
-      doc.moveTo(currentX, currentY)
-        .lineTo(currentX, currentY + rowHeight)
-        .stroke();
-      
-      currentX += timeColWidth;
-      doc.moveTo(currentX, currentY)
-        .lineTo(currentX, currentY + rowHeight)
-        .stroke();
-
-      days.forEach(() => {
-        currentX += dayColWidth;
-        doc.moveTo(currentX, currentY)
-          .lineTo(currentX, currentY + rowHeight)
-          .stroke();
-      });
+      // Vertical borders
+      let vx = tableLeft;
+      doc.moveTo(vx, currentY).lineTo(vx, currentY + rowHeight).stroke();
+      vx += timeColWidth;
+      doc.moveTo(vx, currentY).lineTo(vx, currentY + rowHeight).stroke();
+      days.forEach(() => { vx += dayColWidth; doc.moveTo(vx, currentY).lineTo(vx, currentY + rowHeight).stroke(); });
 
       // Fill time column
-      doc.text(`${timeSlot.startTime} - ${timeSlot.endTime}`, tableLeft + 5, currentY + 8, {
-        width: timeColWidth - 10,
-        align: 'center',
-      });
+      doc.fontSize(9).font('Helvetica-Bold')
+        .text(`${timeSlot.startTime}-${timeSlot.endTime}`, tableLeft + 3, currentY + (rowHeight - 20) / 2, {
+          width: timeColWidth - 6,
+          align: 'center',
+        });
 
       // Fill day columns
       currentX = tableLeft + timeColWidth;
@@ -3986,19 +3893,21 @@ export const generateTimetablePDF = async (req, res) => {
           } else if (slot.slotType === 'Assembly') {
             cellText = 'ASSEMBLY';
           } else if (slot.slotType === 'Class') {
-            const subjectName = slot.subjectId?.name || 'Subject';
-            const teacherName = slot.teacherId?.userId ? 
-              `${slot.teacherId.userId.firstName} ${slot.teacherId.userId.lastName}` : 
-              'Teacher';
-            cellText = `${subjectName}\n${teacherName}`;
+            const subjectName = slot.subjectId?.name || '';
+            const teacherName = slot.teacherId?.userId
+              ? `${slot.teacherId.userId.firstName} ${slot.teacherId.userId.lastName}`
+              : '';
+            cellText = subjectName + (teacherName ? `\n${teacherName}` : '');
           }
         }
 
-        doc.text(cellText, currentX + 2, currentY + 4, {
-          width: dayColWidth - 4,
-          align: 'center',
-          height: rowHeight - 8,
-        });
+        doc.fontSize(9).font('Helvetica')
+          .text(cellText, currentX + 3, currentY + 4, {
+            width: dayColWidth - 6,
+            align: 'center',
+            height: rowHeight - 8,
+            lineGap: 1,
+          });
 
         currentX += dayColWidth;
       });
@@ -4006,11 +3915,9 @@ export const generateTimetablePDF = async (req, res) => {
       currentY += rowHeight;
     });
 
-    // Footer
-    const footerY = doc.page.height - 25;
-    doc.fontSize(7)
-      .font('Helvetica-Oblique')
-      .text('Developed by Raphael Zaaya', 30, footerY, {
+    // Footer — placed right after last row (timetable)
+    doc.fontSize(7).font('Helvetica-Oblique')
+      .text('Developed by Raphael Zaaya', 30, currentY + 4, {
         align: 'center',
         width: doc.page.width - 60,
       });
@@ -4582,8 +4489,8 @@ export const generateSchemeOfWorkPDF = async (req, res) => {
     doc.pipe(res);
 
     // School Information
-    const schoolName = "St. Raphael's Secondary School, Ushongo";
-    const schoolAddress = 'Ushongo, Benue State, Nigeria';
+    const schoolName = "Raphael's Academy School";
+    const schoolAddress = 'Benue State, Nigeria';
     const schoolMotto = 'Excellence in Education';
 
     // Add watermark (school badge) - semi-transparent text as placeholder
@@ -4889,10 +4796,10 @@ export const createExamTimetable = async (req, res) => {
     const startDate = new Date(examStartDate);
     const endDate = new Date(examEndDate);
 
-    if (startDate >= endDate) {
+    if (startDate > endDate) {
       return res.status(400).json({
         success: false,
-        message: 'Exam start date must be before exam end date',
+        message: 'Exam start date must not be after exam end date',
       });
     }
 
@@ -4909,7 +4816,11 @@ export const createExamTimetable = async (req, res) => {
       }
 
       const examDate = new Date(examDay.examDate);
-      if (examDate < startDate || examDate > endDate) {
+      // Normalize all to date-only for comparison (strip time)
+      const examDateOnly = new Date(examDate.toDateString());
+      const startDateOnly = new Date(startDate.toDateString());
+      const endDateOnly = new Date(endDate.toDateString());
+      if (examDateOnly < startDateOnly || examDateOnly > endDateOnly) {
         errors.push(`Exam day ${i + 1}: Exam date must be between start and end dates`);
         continue;
       }
@@ -5197,7 +5108,7 @@ export const generateExamTimetablePDF = async (req, res) => {
     doc.opacity(0.1);
     doc.fontSize(60)
       .font('Helvetica-Bold')
-      .text('ST. RAPHAEL\'S SECONDARY SCHOOL', 0, doc.page.height / 2 - 30, {
+      .text("RAPHAEL'S ACADEMY SCHOOL", 0, doc.page.height / 2 - 30, {
         align: 'center',
         width: doc.page.width,
         angle: -45,
@@ -5207,7 +5118,7 @@ export const generateExamTimetablePDF = async (req, res) => {
     // Header
     doc.fontSize(18)
       .font('Helvetica-Bold')
-      .text('ST. RAPHAEL\'S SECONDARY SCHOOL, USHONGO', 0, 30, {
+      .text("RAPHAEL'S ACADEMY SCHOOL", 0, 30, {
         align: 'center',
         width: doc.page.width,
       });

@@ -103,6 +103,41 @@ export const getTermlyResults = async (req, res) => {
       termId,
     }).populate('subjectId', 'name');
 
+    // Calculate class statistics per subject
+    const scoresWithStats = await Promise.all(scores.map(async (score) => {
+      const classScores = await Score.find({
+        subjectId: score.subjectId._id,
+        classId: student.currentClassId,
+        sessionId,
+        termId,
+      }).sort({ total: -1 });
+
+      const totals = classScores.map(s => s.total);
+      const classHighest = totals.length > 0 ? Math.max(...totals) : 0;
+      const classLowest = totals.length > 0 ? Math.min(...totals) : 0;
+      const classAverage = totals.length > 0
+        ? parseFloat((totals.reduce((a, b) => a + b, 0) / totals.length).toFixed(1))
+        : 0;
+      const positionInClass = classScores.findIndex(
+        s => s.studentId.toString() === student._id.toString()
+      ) + 1;
+
+      return {
+        subject: score.subjectId.name,
+        ca1: score.ca1,
+        ca2: score.ca2,
+        ca3: score.ca3,
+        exam: score.exam,
+        total: score.total,
+        grade: score.grade,
+        remark: score.remark,
+        classHighest,
+        classLowest,
+        classAverage,
+        positionInClass,
+      };
+    }));
+
     // Get attendance
     const attendance = await Attendance.findOne({
       studentId: student._id,
@@ -156,16 +191,7 @@ export const getTermlyResults = async (req, res) => {
       },
       session: session.name,
       term: term.name,
-      scores: scores.map(score => ({
-        subject: score.subjectId.name,
-        ca1: score.ca1,
-        ca2: score.ca2,
-        ca3: score.ca3,
-        exam: score.exam,
-        total: score.total,
-        grade: score.grade,
-        remark: score.remark,
-      })),
+      scores: scoresWithStats,
       attendance: attendance ? {
         daysOpened: attendance.daysOpened,
         daysPresent: attendance.daysPresent,

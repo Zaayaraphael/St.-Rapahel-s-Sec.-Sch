@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import axios from 'axios';
-import { API_ENDPOINTS, getAuthConfig } from '../../config/api';
+import { API_ENDPOINTS, getAuthConfig, getFileUrl } from '../../config/api';
 
 const TermlyResults = () => {
   const [results, setResults] = useState(null);
@@ -279,7 +279,7 @@ const TermlyResults = () => {
             <div className="flex items-center space-x-4 mb-4">
               {results.student.photo && (
                 <img
-                  src={results.student.photo}
+                  src={getFileUrl(results.student.photo)}
                   alt={`${results.student.firstName} ${results.student.lastName}`}
                   className="w-16 h-16 rounded-full object-cover"
                 />
@@ -326,65 +326,62 @@ const TermlyResults = () => {
               <table className="min-w-full divide-y divide-gray-200">
                 <thead className="bg-gray-50">
                   <tr>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Subject
-                    </th>
-                    <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      CA1
-                    </th>
-                    <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      CA2
-                    </th>
-                    <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      CA3
-                    </th>
-                    <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Exam
-                    </th>
-                    <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Total
-                    </th>
-                    <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Grade
-                    </th>
-                    <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Remark
-                    </th>
+                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Subject</th>
+                    <th className="px-3 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">CA1</th>
+                    <th className="px-3 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">CA2</th>
+                    <th className="px-3 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">CA3</th>
+                    <th className="px-3 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Exam</th>
+                    <th className="px-3 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Total</th>
+                    <th className="px-3 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Grade</th>
+                    <th className="px-3 py-3 text-center text-xs font-medium text-blue-600 uppercase tracking-wider bg-blue-50">Highest</th>
+                    <th className="px-3 py-3 text-center text-xs font-medium text-red-600 uppercase tracking-wider bg-red-50">Lowest</th>
+                    <th className="px-3 py-3 text-center text-xs font-medium text-purple-600 uppercase tracking-wider bg-purple-50">Avg</th>
+                    <th className="px-3 py-3 text-center text-xs font-medium text-green-600 uppercase tracking-wider bg-green-50">Position</th>
+                    <th className="px-3 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Remark</th>
                   </tr>
                 </thead>
                 <tbody className="bg-white divide-y divide-gray-200">
                   {results.scores?.map((score, index) => (
                     <tr key={index} className="hover:bg-gray-50">
-                      <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                      <td className="px-4 py-3 whitespace-nowrap text-sm font-medium text-gray-900">
                         {score.subject}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 text-center">
-                        {score.ca1}
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 text-center">
-                        {score.ca2}
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 text-center">
-                        {score.ca3}
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 text-center">
-                        {score.exam}
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm font-bold text-gray-900 text-center">
-                        {score.total}
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-center">
+                      <td className="px-3 py-3 whitespace-nowrap text-sm text-gray-700 text-center">{score.ca1}</td>
+                      <td className="px-3 py-3 whitespace-nowrap text-sm text-gray-700 text-center">{score.ca2}</td>
+                      <td className="px-3 py-3 whitespace-nowrap text-sm text-gray-700 text-center">{score.ca3}</td>
+                      <td className="px-3 py-3 whitespace-nowrap text-sm text-gray-700 text-center">{score.exam}</td>
+                      <td className="px-3 py-3 whitespace-nowrap text-sm font-bold text-gray-900 text-center">{score.total}</td>
+                      <td className="px-3 py-3 whitespace-nowrap text-center">
                         <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${getGradeColor(score.grade)}`}>
                           {score.grade}
                         </span>
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 text-center">
-                        {score.remark}
+                      <td className="px-3 py-3 whitespace-nowrap text-sm font-medium text-blue-700 text-center bg-blue-50">
+                        {score.classHighest ?? '-'}
                       </td>
+                      <td className="px-3 py-3 whitespace-nowrap text-sm font-medium text-red-700 text-center bg-red-50">
+                        {score.classLowest ?? '-'}
+                      </td>
+                      <td className="px-3 py-3 whitespace-nowrap text-sm font-medium text-purple-700 text-center bg-purple-50">
+                        {score.classAverage ?? '-'}
+                      </td>
+                      <td className="px-3 py-3 whitespace-nowrap text-center bg-green-50">
+                        <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-green-100 text-green-800 text-xs font-bold">
+                          {score.positionInClass ?? '-'}
+                        </span>
+                      </td>
+                      <td className="px-3 py-3 whitespace-nowrap text-sm text-gray-700 text-center">{score.remark}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
+            </div>
+            {/* Legend */}
+            <div className="px-6 py-3 bg-gray-50 border-t border-gray-200 flex flex-wrap gap-4 text-xs text-gray-600">
+              <span className="flex items-center gap-1"><span className="w-3 h-3 rounded bg-blue-100 inline-block"></span> Highest in Class</span>
+              <span className="flex items-center gap-1"><span className="w-3 h-3 rounded bg-red-100 inline-block"></span> Lowest in Class</span>
+              <span className="flex items-center gap-1"><span className="w-3 h-3 rounded bg-purple-100 inline-block"></span> Class Average</span>
+              <span className="flex items-center gap-1"><span className="w-3 h-3 rounded bg-green-100 inline-block"></span> Position in Class</span>
             </div>
           </div>
 

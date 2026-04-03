@@ -27,6 +27,10 @@ const classTeacherCommentSchema = new mongoose.Schema(
       required: [true, 'Comment is required'],
       trim: true,
     },
+    teacherId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+    },
   },
   {
     timestamps: true,

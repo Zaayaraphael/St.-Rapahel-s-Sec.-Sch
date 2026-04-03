@@ -1,7 +1,7 @@
 {
   "name": "school-management-backend",
   "version": "1.0.0",
-  "description": "Backend for St. Raphael's Secondary School Management System",
+  "description": "Backend for Raphael's Academy School Management System",
   "main": "server.js",
   "type": "module",
   "scripts": {
@@ -33,6 +33,7 @@
     "mongoose": "^9.2.2",
     "morgan": "^1.10.1",
     "multer": "^2.0.2",
+    "nodemailer": "^8.0.4",
     "pdfkit": "^0.17.2",
     "winston": "^3.17.0",
     "xss": "^1.0.15"

@@ -28,7 +28,6 @@ const RatingManagement = ({ teacherMode = false, preselectedTask = null }) => {
 
   useEffect(() => {
     if (teacherMode && preselectedTask) {
-      // Pre-populate from task
       setSelectedSession(preselectedTask.sessionId?._id || '');
       setSelectedTerm(preselectedTask.termId?._id || '');
       setSelectedClass(preselectedTask.classId?._id || '');
@@ -38,17 +37,25 @@ const RatingManagement = ({ teacherMode = false, preselectedTask = null }) => {
     }
   }, [teacherMode, preselectedTask]);
 
+  // Auto-load students in teacher mode once all IDs are set
   useEffect(() => {
-    if (selectedClass && selectedTerm && selectedSession) {
+    if (teacherMode && preselectedTask && selectedSession && selectedTerm && selectedClass) {
       fetchStudents();
-      fetchExistingRatings();
+    }
+  }, [selectedSession, selectedTerm, selectedClass]);
+
+  // Reset students when selections change (non-teacher mode)
+  useEffect(() => {
+    if (!teacherMode) {
+      setStudents([]);
+      setRatings({});
     }
   }, [selectedClass, selectedTerm, selectedSession]);
 
   const fetchSessions = async () => {
     try {
       const response = await axios.get(API_ENDPOINTS.admin.sessions, getAuthConfig());
-      setSessions(response.data);
+      setSessions(Array.isArray(response.data) ? response.data : Array.isArray(response.data?.data) ? response.data.data : []);
     } catch (error) {
       console.error('Error fetching sessions:', error);
     }
@@ -57,7 +64,7 @@ const RatingManagement = ({ teacherMode = false, preselectedTask = null }) => {
   const fetchClasses = async () => {
     try {
       const response = await axios.get(API_ENDPOINTS.admin.classes, getAuthConfig());
-      setClasses(response.data);
+      setClasses(Array.isArray(response.data) ? response.data : Array.isArray(response.data?.data) ? response.data.data : []);
     } catch (error) {
       console.error('Error fetching classes:', error);
     }
@@ -66,7 +73,9 @@ const RatingManagement = ({ teacherMode = false, preselectedTask = null }) => {
   const fetchStudents = async () => {
     try {
       const response = await axios.get(API_ENDPOINTS.admission.studentsByClass(selectedClass), getAuthConfig());
-      setStudents(response.data);
+      const list = Array.isArray(response.data) ? response.data : Array.isArray(response.data?.data) ? response.data.data : [];
+      setStudents(list);
+      if (list.length > 0) await fetchExistingRatings();
     } catch (error) {
       console.error('Error fetching students:', error);
     }
@@ -80,7 +89,8 @@ const RatingManagement = ({ teacherMode = false, preselectedTask = null }) => {
       
       const response = await axios.get(endpoint, getAuthConfig());
       const existingRatings = {};
-      response.data.forEach(rating => {
+      const list = response.data?.data?.students || response.data?.students || [];
+      list.forEach(rating => {
         existingRatings[rating.studentId] = {
           honesty: rating.honesty || 0,
           neatness: rating.neatness || 0,
@@ -124,7 +134,12 @@ const RatingManagement = ({ teacherMode = false, preselectedTask = null }) => {
       }));
 
       const endpoint = teacherMode ? API_ENDPOINTS.teacher.ratings : API_ENDPOINTS.exam.ratings;
-      await axios.post(endpoint, { ratings: ratingsData }, getAuthConfig());
+      await axios.post(endpoint, { 
+        ratings: ratingsData,
+        classId: selectedClass,
+        sessionId: selectedSession,
+        termId: selectedTerm,
+      }, getAuthConfig());
       setMessage('Ratings saved successfully');
     } catch (error) {
       setMessage('Error saving ratings: ' + (error.response?.data?.message || error.message));
@@ -201,6 +216,23 @@ const RatingManagement = ({ teacherMode = false, preselectedTask = null }) => {
               </select>
             </div>
           </div>
+
+          {/* Load Students Button */}
+          <div className="mt-5 flex items-center gap-4">
+            <button
+              onClick={fetchStudents}
+              disabled={!selectedSession || !selectedTerm || !selectedClass}
+              className="px-6 py-2.5 bg-blue-600 text-white font-semibold rounded-md hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors flex items-center gap-2"
+            >
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+              </svg>
+              Load Students
+            </button>
+            {(!selectedSession || !selectedTerm || !selectedClass) && (
+              <p className="text-sm text-gray-500">Select session, term and class to load students</p>
+            )}
+          </div>
         </div>
       )}
 
@@ -220,53 +252,36 @@ const RatingManagement = ({ teacherMode = false, preselectedTask = null }) => {
       {/* Ratings Table */}
       {students.length > 0 && (
         <div className="bg-white rounded-lg shadow overflow-hidden">
-          <div className="flex justify-between items-center p-6 border-b">
-            <h3 className="text-lg font-semibold">Student Ratings</h3>
-            <button
-              onClick={handleSave}
-              disabled={loading}
-              className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:bg-gray-400"
-            >
-              {loading ? 'Saving...' : 'Save Ratings'}
-            </button>
+          <div className="px-6 py-4 border-b border-gray-100">
+            <h3 className="text-lg font-semibold text-gray-800">Student Ratings</h3>
+            <p className="text-sm text-gray-500 mt-0.5">Rate each trait from 0 (Not Assessed) to 5 (Excellent)</p>
           </div>
           
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200">
-              <thead className="bg-gray-50">
+            <table className="min-w-full">
+              <thead className="bg-gray-50 border-b border-gray-200">
                 <tr>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase sticky left-0 bg-gray-50">
-                    Student
-                  </th>
+                  <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase sticky left-0 bg-gray-50 min-w-[160px]">Student</th>
                   {ratingTraits.map((trait) => (
-                    <th key={trait.key} className="px-3 py-3 text-center text-xs font-medium text-gray-500 uppercase">
-                      {trait.label}
-                    </th>
+                    <th key={trait.key} className="px-3 py-3 text-center text-xs font-semibold text-gray-500 uppercase min-w-[80px]">{trait.label}</th>
                   ))}
                 </tr>
               </thead>
-              <tbody className="bg-white divide-y divide-gray-200">
+              <tbody className="divide-y divide-gray-100">
                 {students.map((student) => (
-                  <tr key={student._id}>
-                    <td className="px-4 py-4 whitespace-nowrap text-sm font-medium text-gray-900 sticky left-0 bg-white">
-                      <div>
-                        <div>{student.firstName} {student.lastName}</div>
-                        <div className="text-xs text-gray-500">{student.studentId}</div>
-                      </div>
+                  <tr key={student._id} className="hover:bg-gray-50 transition-colors">
+                    <td className="px-5 py-4 sticky left-0 bg-white">
+                      <div className="font-medium text-sm text-gray-900">{student.userId?.firstName || student.firstName} {student.userId?.middleName ? student.userId.middleName + ' ' : ''}{student.userId?.lastName || student.lastName}</div>
+                      <div className="text-xs text-gray-500 mt-0.5">{student.studentId}</div>
                     </td>
                     {ratingTraits.map((trait) => (
-                      <td key={trait.key} className="px-3 py-4 whitespace-nowrap text-center">
+                      <td key={trait.key} className="px-3 py-4 text-center">
                         <select
                           value={ratings[student._id]?.[trait.key] || 0}
                           onChange={(e) => handleRatingChange(student._id, trait.key, e.target.value)}
-                          className={`w-16 px-2 py-1 border border-gray-300 rounded text-center ${getRatingColor(ratings[student._id]?.[trait.key] || 0)}`}
+                          className={`w-16 px-2 py-1.5 border border-gray-300 rounded-md text-center text-sm focus:ring-2 focus:ring-blue-400 ${getRatingColor(ratings[student._id]?.[trait.key] || 0)}`}
                         >
-                          <option value={0}>0</option>
-                          <option value={1}>1</option>
-                          <option value={2}>2</option>
-                          <option value={3}>3</option>
-                          <option value={4}>4</option>
-                          <option value={5}>5</option>
+                          {[0,1,2,3,4,5].map(v => <option key={v} value={v}>{v}</option>)}
                         </select>
                       </td>
                     ))}
@@ -274,6 +289,13 @@ const RatingManagement = ({ teacherMode = false, preselectedTask = null }) => {
                 ))}
               </tbody>
             </table>
+          </div>
+
+          <div className="px-6 py-5 border-t border-gray-100 bg-gray-50 flex justify-end">
+            <button onClick={handleSave} disabled={loading}
+              className="px-8 py-2.5 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 disabled:bg-gray-400 transition-colors shadow-sm">
+              {loading ? 'Saving...' : '💾 Save Ratings'}
+            </button>
           </div>
         </div>
       )}

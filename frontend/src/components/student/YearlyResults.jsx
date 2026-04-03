@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import axios from 'axios';
-import { API_ENDPOINTS, getAuthConfig } from '../../config/api';
+import { API_ENDPOINTS, getAuthConfig, getFileUrl } from '../../config/api';
 
 const YearlyResults = () => {
   const [results, setResults] = useState(null);
@@ -241,7 +241,7 @@ const YearlyResults = () => {
             <div className="flex items-center space-x-4 mb-4">
               {results.student.photo && (
                 <img
-                  src={results.student.photo}
+                  src={getFileUrl(results.student.photo)}
                   alt={`${results.student.firstName} ${results.student.lastName}`}
                   className="w-16 h-16 rounded-full object-cover"
                 />

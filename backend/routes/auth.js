@@ -6,19 +6,16 @@ import {
   changePassword,
   verifySession,
   getProfile,
+  forgotPassword,
+  resetPassword,
 } from '../controllers/authController.js';
 import { authenticate } from '../middleware/auth.js';
 import { body } from 'express-validator';
 import { validate } from '../middleware/validator.js';
-import { authRateLimit, securityEventLogger } from '../middleware/security.js';
 
 const router = express.Router();
 
-// Apply strict rate limiting to authentication routes
-router.use(authRateLimit);
-router.use(securityEventLogger('authentication'));
-
-// Validation rules
+// Routes
 const staffLoginValidation = [
   body('email')
     .isEmail()
@@ -61,5 +58,9 @@ router.post('/logout', authenticate, logout);
 router.post('/change-password', authenticate, changePasswordValidation, validate, changePassword);
 router.get('/verify-session', authenticate, verifySession);
 router.get('/profile', authenticate, getProfile);
+
+// Password reset (no auth required)
+router.post('/forgot-password', forgotPassword);
+router.post('/reset-password/:token', resetPassword);
 
 export default router;

@@ -58,7 +58,8 @@ const PasswordChange = () => {
         API_ENDPOINTS.auth.changePassword,
         {
           currentPassword: formData.currentPassword,
-          newPassword: formData.newPassword
+          newPassword: formData.newPassword,
+          confirmNewPassword: formData.confirmPassword
         },
         getAuthConfig()
       );

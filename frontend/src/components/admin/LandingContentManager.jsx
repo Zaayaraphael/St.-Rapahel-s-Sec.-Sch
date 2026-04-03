@@ -30,12 +30,13 @@ const LandingContentManager = () => {
   const fetchContent = async () => {
     try {
       const response = await axios.get(API_ENDPOINTS.landing.info);
-      setContent(response.data);
-      setSchoolHistory(response.data.schoolHistory || '');
+      const data = response.data?.data || response.data;
+      setContent(data);
+      setSchoolHistory(data.schoolHistory || '');
       setStatistics({
-        graduatedStudentsCount: response.data.graduatedStudentsCount || 0,
-        totalStudentsCount: response.data.totalStudentsCount || 0,
-        totalStaffCount: response.data.totalStaffCount || 0
+        graduatedStudentsCount: data.graduatedStudentsCount || 0,
+        totalStudentsCount: data.totalStudentsCount || 0,
+        totalStaffCount: data.totalStaffCount || 0,
       });
     } catch (error) {
       console.error('Error fetching content:', error);
@@ -45,18 +46,23 @@ const LandingContentManager = () => {
   const fetchStaff = async () => {
     try {
       const response = await axios.get(API_ENDPOINTS.admin.staff, config);
-      setStaff(response.data);
+      const data = response.data;
+      setStaff(Array.isArray(data) ? data : (data?.staff || data?.data || []));
     } catch (error) {
       console.error('Error fetching staff:', error);
+      setStaff([]);
     }
   };
 
   const fetchGalleryImages = async () => {
     try {
       const response = await axios.get(API_ENDPOINTS.landing.gallery);
-      setGalleryImages(response.data);
+      const data = response.data;
+      // Handle both array response and wrapped response
+      setGalleryImages(Array.isArray(data) ? data : (data?.images || data?.data || []));
     } catch (error) {
       console.error('Error fetching gallery:', error);
+      setGalleryImages([]);
     }
   };
 

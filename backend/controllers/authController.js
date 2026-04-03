@@ -308,3 +308,101 @@ export const getProfile = async (req, res) => {
     });
   }
 };
+
+import crypto from 'crypto';
+import { sendOTPEmail } from '../utils/email.js';
+
+/**
+ * Request a password reset OTP (staff/admin only — sends email)
+ * Students don't use this flow — their password is managed by admission officer
+ * @route POST /api/auth/forgot-password
+ */
+export const forgotPassword = async (req, res) => {
+  try {
+    const { email } = req.body;
+
+    if (!email) {
+      return res.status(400).json({ success: false, message: 'Email is required.' });
+    }
+
+    const user = await User.findOne({ email: email.toLowerCase() });
+
+    // Always return success to avoid user enumeration
+    if (!user || user.role === 'Student') {
+      return res.status(200).json({
+        success: true,
+        message: 'If an account with that email exists, an OTP has been sent.',
+      });
+    }
+
+    // Generate 6-digit OTP
+    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+
+    // Store hashed OTP in DB, expires in 10 minutes
+    user.resetPasswordToken = crypto.createHash('sha256').update(otp).digest('hex');
+    user.resetPasswordExpire = new Date(Date.now() + 10 * 60 * 1000);
+    await user.save({ validateBeforeSave: false });
+
+    // Send OTP email
+    try {
+      await sendOTPEmail(user.email, otp, user.firstName);
+    } catch (emailErr) {
+      // If email fails, clear the token and return error
+      user.resetPasswordToken = undefined;
+      user.resetPasswordExpire = undefined;
+      await user.save({ validateBeforeSave: false });
+      console.error('Email send error:', emailErr);
+      return res.status(500).json({ success: false, message: 'Failed to send OTP email. Please check email configuration.' });
+    }
+
+    res.status(200).json({
+      success: true,
+      message: 'A 6-digit OTP has been sent to your email address. It expires in 10 minutes.',
+    });
+  } catch (error) {
+    console.error('Forgot password error:', error);
+    res.status(500).json({ success: false, message: 'Failed to process request.' });
+  }
+};
+
+/**
+ * Reset password using OTP
+ * @route POST /api/auth/reset-password/:token
+ */
+export const resetPassword = async (req, res) => {
+  try {
+    const { token } = req.params; // this is the OTP
+    const { newPassword, confirmNewPassword } = req.body;
+
+    if (!newPassword || !confirmNewPassword) {
+      return res.status(400).json({ success: false, message: 'Please provide both password fields.' });
+    }
+    if (newPassword !== confirmNewPassword) {
+      return res.status(400).json({ success: false, message: 'Passwords do not match.' });
+    }
+    if (newPassword.length < 6) {
+      return res.status(400).json({ success: false, message: 'Password must be at least 6 characters.' });
+    }
+
+    const hashedToken = crypto.createHash('sha256').update(token).digest('hex');
+
+    const user = await User.findOne({
+      resetPasswordToken: hashedToken,
+      resetPasswordExpire: { $gt: Date.now() },
+    });
+
+    if (!user) {
+      return res.status(400).json({ success: false, message: 'Invalid or expired OTP.' });
+    }
+
+    user.password = newPassword;
+    user.resetPasswordToken = undefined;
+    user.resetPasswordExpire = undefined;
+    await user.save();
+
+    res.status(200).json({ success: true, message: 'Password reset successfully. You can now log in.' });
+  } catch (error) {
+    console.error('Reset password error:', error);
+    res.status(500).json({ success: false, message: 'Password reset failed.' });
+  }
+};

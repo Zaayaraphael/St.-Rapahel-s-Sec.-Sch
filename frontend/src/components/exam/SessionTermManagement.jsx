@@ -6,7 +6,9 @@ const SessionTermManagement = () => {
   const [sessions, setSessions] = useState([]);
   const [showSessionModal, setShowSessionModal] = useState(false);
   const [showTermModal, setShowTermModal] = useState(false);
+  const [showEditTermModal, setShowEditTermModal] = useState(false);
   const [selectedSession, setSelectedSession] = useState(null);
+  const [editingTerm, setEditingTerm] = useState(null);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
 
@@ -20,7 +22,7 @@ const SessionTermManagement = () => {
   const fetchSessions = async () => {
     try {
       const response = await axios.get(API_ENDPOINTS.admin.sessions, config);
-      setSessions(response.data);
+      setSessions(Array.isArray(response.data) ? response.data : Array.isArray(response.data?.data) ? response.data.data : []);
     } catch (error) {
       console.error('Error fetching sessions:', error);
     }
@@ -128,6 +130,42 @@ const SessionTermManagement = () => {
       await axios.delete(`${API_ENDPOINTS.admin.sessions}/${sessionId}/terms/${termId}`, config);
       setMessage('Term deleted successfully');
       fetchSessions();
+    } catch (error) {
+      setMessage('Error: ' + (error.response?.data?.message || error.message));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleEditTerm = (session, term) => {
+    setSelectedSession(session);
+    setEditingTerm(term);
+    setShowEditTermModal(true);
+  };
+
+  const handleUpdateTerm = async (e) => {
+    e.preventDefault();
+    const formData = new FormData(e.target);
+    const termData = {
+      jssFees: Number(formData.get('jssFees')) || 0,
+      jssOtherCharges: Number(formData.get('jssOtherCharges')) || 0,
+      sssFees: Number(formData.get('sssFees')) || 0,
+      sssOtherCharges: Number(formData.get('sssOtherCharges')) || 0,
+      termBeginDate: formData.get('termBeginDate') || undefined,
+      resumptionDate: formData.get('resumptionDate') || undefined,
+    };
+
+    setLoading(true);
+    try {
+      await axios.put(
+        API_ENDPOINTS.exam.updateTerm(editingTerm._id),
+        termData,
+        config
+      );
+      setMessage('Term updated successfully');
+      fetchSessions();
+      setShowEditTermModal(false);
+      setEditingTerm(null);
     } catch (error) {
       setMessage('Error: ' + (error.response?.data?.message || error.message));
     } finally {
@@ -250,6 +288,12 @@ const SessionTermManagement = () => {
                               Activate
                             </button>
                           )}
+                          <button
+                            onClick={() => handleEditTerm(session, term)}
+                            className="px-2 py-1 bg-yellow-500 text-white text-xs rounded hover:bg-yellow-600"
+                          >
+                            Edit
+                          </button>
                           <button
                             onClick={() => handleDeleteTerm(session._id, term._id)}
                             className="px-2 py-1 bg-red-600 text-white text-xs rounded hover:bg-red-700"
@@ -448,6 +492,101 @@ const SessionTermManagement = () => {
                     setShowTermModal(false);
                     setSelectedSession(null);
                   }}
+                  className="flex-1 px-4 py-2 bg-gray-300 text-gray-700 rounded-md hover:bg-gray-400"
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+      {/* Edit Term Modal */}
+      {showEditTermModal && editingTerm && selectedSession && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-lg p-6 max-w-lg w-full max-h-[90vh] overflow-y-auto">
+            <h3 className="text-lg font-semibold mb-1">Edit Term — {editingTerm.name}</h3>
+            <p className="text-sm text-gray-500 mb-4">Session: {selectedSession.name}</p>
+            <form onSubmit={handleUpdateTerm} className="space-y-4">
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700">Term Begin Date</label>
+                  <input
+                    type="date"
+                    name="termBeginDate"
+                    defaultValue={editingTerm.termBeginDate ? new Date(editingTerm.termBeginDate).toISOString().split('T')[0] : ''}
+                    className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-md"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700">Resumption Date (Next Term)</label>
+                  <input
+                    type="date"
+                    name="resumptionDate"
+                    defaultValue={editingTerm.resumptionDate ? new Date(editingTerm.resumptionDate).toISOString().split('T')[0] : ''}
+                    className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-md"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <h4 className="font-medium text-gray-900 mb-3">School Fees</h4>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700">JSS Fees (₦)</label>
+                    <input
+                      type="number"
+                      name="jssFees"
+                      min="0"
+                      defaultValue={editingTerm.jssFees || 0}
+                      className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-md"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700">JSS Other Charges (₦)</label>
+                    <input
+                      type="number"
+                      name="jssOtherCharges"
+                      min="0"
+                      defaultValue={editingTerm.jssOtherCharges || 0}
+                      className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-md"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700">SSS Fees (₦)</label>
+                    <input
+                      type="number"
+                      name="sssFees"
+                      min="0"
+                      defaultValue={editingTerm.sssFees || 0}
+                      className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-md"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700">SSS Other Charges (₦)</label>
+                    <input
+                      type="number"
+                      name="sssOtherCharges"
+                      min="0"
+                      defaultValue={editingTerm.sssOtherCharges || 0}
+                      className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-md"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex gap-4 pt-2">
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:bg-gray-400"
+                >
+                  {loading ? 'Saving...' : 'Save Changes'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setShowEditTermModal(false); setEditingTerm(null); }}
                   className="flex-1 px-4 py-2 bg-gray-300 text-gray-700 rounded-md hover:bg-gray-400"
                 >
                   Cancel

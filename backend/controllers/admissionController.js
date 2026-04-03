@@ -67,6 +67,7 @@ export const admitStudent = async (req, res) => {
       parentPhoneNumber,
       admissionSession,
       admissionTerm,
+      plainPassword: password, // stored for admin/officer recovery
     });
 
     // Populate class information
@@ -114,10 +115,14 @@ export const getAllStudents = async (req, res) => {
       .populate('currentClassId', 'name')
       .sort({ createdAt: -1 });
 
+    // Include plainPassword in response for admission officers
     res.status(200).json({
       success: true,
       count: students.length,
-      data: students,
+      data: students.map(s => ({
+        ...s.toObject(),
+        plainPassword: s.plainPassword || null,
+      })),
     });
   } catch (error) {
     res.status(500).json({
@@ -195,7 +200,11 @@ export const updateStudent = async (req, res) => {
       if (req.body.middleName !== undefined) user.middleName = req.body.middleName;
       if (req.body.lastName) user.lastName = req.body.lastName;
       if (req.file) user.photo = `/uploads/photos/${req.file.filename}`;
-      
+      if (req.body.password && req.body.password.trim()) {
+        user.password = req.body.password; // pre-save hook will hash it
+        student.plainPassword = req.body.password;
+        await student.save();
+      }
       await user.save();
     }
 
@@ -418,11 +427,13 @@ export const generateAdmissionLetter = async (req, res) => {
       });
     }
 
-    // Import PDFKit
+    // Import PDFKit and fs
     const PDFDocument = (await import('pdfkit')).default;
+    const fs = (await import('fs')).default;
+
     const doc = new PDFDocument({
       size: 'A4',
-      margin: 50,
+      margins: { top: 40, bottom: 40, left: 50, right: 50 },
       layout: 'portrait',
     });
 
@@ -433,116 +444,110 @@ export const generateAdmissionLetter = async (req, res) => {
       `attachment; filename=Admission_Letter_${student.studentId.replace(/\//g, '-')}.pdf`
     );
 
-    // Pipe the PDF to the response
     doc.pipe(res);
 
-    // School Information
-    const schoolName = "St. Raphael's Secondary School, Ushongo";
-    const schoolAddress = 'Ushongo, Benue State, Nigeria';
+    const schoolName = "Raphael's Academy School";
+    const schoolAddress = 'Benue State, Nigeria';
     const schoolPhone = '+234-XXX-XXX-XXXX';
-    const schoolEmail = 'info@straphaelsushongo.edu.ng';
+    const schoolEmail = 'info@raphaelsacademy.edu.ng';
+    const badgePath = '../frontend/public/images/schbadge.jfif';
+    const W = doc.page.width;
+    const M = 50; // margin
+    const CW = W - M * 2;
 
-    // Add watermark (school logo placeholder) - semi-transparent
-    doc.save();
-    doc.opacity(0.1);
-    doc.fontSize(60)
-      .fillColor('#000000')
-      .text('SCHOOL LOGO', 200, 350, {
-        align: 'center',
-        width: 200,
-      });
-    doc.restore();
+    // ── HEADER ──────────────────────────────────────────────
+    const badgeSize = 60;
+    const headerY = 40;
 
-    // Header - School Logo placeholder (you can replace this with actual logo image)
-    doc.fontSize(12)
-      .fillColor('#000000')
-      .font('Helvetica-Bold')
-      .text('[SCHOOL LOGO]', 50, 50, {
-        align: 'center',
-        width: 100,
-      });
+    // Badge (left)
+    if (fs.existsSync(badgePath)) {
+      doc.save();
+      doc.circle(M + badgeSize / 2, headerY + badgeSize / 2, badgeSize / 2).clip();
+      doc.image(badgePath, M, headerY, { width: badgeSize, height: badgeSize });
+      doc.restore();
+    } else {
+      doc.circle(M + badgeSize / 2, headerY + badgeSize / 2, badgeSize / 2)
+        .fillAndStroke('#cccccc', '#999999');
+    }
 
-    // School Name
-    doc.fontSize(20)
-      .fillColor('#000000')
-      .font('Helvetica-Bold')
-      .text(schoolName, 50, 80, {
-        align: 'center',
-        width: doc.page.width - 100,
-      });
+    // School name & address (center)
+    doc.fontSize(16).font('Helvetica-Bold').fillColor('#000000')
+      .text(schoolName, M + badgeSize + 8, headerY + 4, { width: CW - badgeSize * 2 - 16, align: 'center' });
+    doc.fontSize(9).font('Helvetica').fillColor('#333333')
+      .text(schoolAddress, M + badgeSize + 8, headerY + 26, { width: CW - badgeSize * 2 - 16, align: 'center' });
+    doc.fontSize(8).font('Helvetica')
+      .text(`Tel: ${schoolPhone}  |  Email: ${schoolEmail}`, M + badgeSize + 8, headerY + 40, { width: CW - badgeSize * 2 - 16, align: 'center' });
 
-    // School Address and Contact
-    doc.fontSize(11)
-      .font('Helvetica')
-      .text(schoolAddress, 50, 110, {
-        align: 'center',
-        width: doc.page.width - 100,
-      });
+    // Badge (right mirror)
+    if (fs.existsSync(badgePath)) {
+      doc.save();
+      doc.circle(W - M - badgeSize / 2, headerY + badgeSize / 2, badgeSize / 2).clip();
+      doc.image(badgePath, W - M - badgeSize, headerY, { width: badgeSize, height: badgeSize });
+      doc.restore();
+    }
 
-    doc.text(`Tel: ${schoolPhone} | Email: ${schoolEmail}`, 50, 125, {
-      align: 'center',
-      width: doc.page.width - 100,
-    });
+    // Divider
+    const divY = headerY + badgeSize + 8;
+    doc.moveTo(M, divY).lineTo(W - M, divY).lineWidth(1).strokeColor('#000000').stroke();
 
-    // Date
-    const currentDate = new Date().toLocaleDateString('en-GB', {
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric'
-    });
+    // ── DATE & TITLE ────────────────────────────────────────
+    let y = divY + 12;
+    const currentDate = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+    doc.fontSize(10).font('Helvetica').fillColor('#000000')
+      .text(`Date: ${currentDate}`, M, y, { width: CW, align: 'right' });
 
-    doc.fontSize(11)
-      .font('Helvetica')
-      .text(`Date: ${currentDate}`, 50, 170, {
-        align: 'right',
-        width: doc.page.width - 100,
-      });
+    y += 18;
+    doc.fontSize(14).font('Helvetica-Bold')
+      .text('ADMISSION LETTER', M, y, { width: CW, align: 'center' });
 
-    // Title
-    doc.fontSize(16)
-      .font('Helvetica-Bold')
-      .text('ADMISSION LETTER', 50, 210, {
-        align: 'center',
-        width: doc.page.width - 100,
-      });
+    // Underline title
+    const titleW = 160;
+    doc.moveTo(W / 2 - titleW / 2, y + 18).lineTo(W / 2 + titleW / 2, y + 18).lineWidth(1).stroke();
 
-    // Student full name
+    // ── SALUTATION ──────────────────────────────────────────
+    y += 28;
     const studentFullName = `${student.userId.firstName} ${student.userId.middleName || ''} ${student.userId.lastName}`.trim();
 
-    // Letter content
-    doc.fontSize(12)
+    doc.fontSize(10).font('Helvetica')
+      .text('Dear Parent/Guardian,', M, y);
+
+    y += 16;
+    doc.fontSize(10).font('Helvetica')
+      .text(
+        `We are pleased to inform you that your child/ward, `,
+        M, y, { continued: true }
+      )
+      .font('Helvetica-Bold').text(`${studentFullName}`, { continued: true })
       .font('Helvetica')
-      .text('Dear Parent/Guardian,', 50, 250);
+      .text(
+        `, has been successfully admitted into ${schoolName} for the ${student.admissionSession || ''} academic session.`,
+        { width: CW, align: 'justify' }
+      );
 
-    doc.text(
-      `We are pleased to inform you that your child/ward, ${studentFullName}, has been successfully admitted into ${schoolName} for the ${student.admissionSession} academic session.`,
-      50, 280, {
-        width: doc.page.width - 100,
-        align: 'justify',
-      }
-    );
+    // ── ADMISSION DETAILS ───────────────────────────────────
+    y = doc.y + 10;
+    doc.fontSize(10).font('Helvetica-Bold').text('ADMISSION DETAILS:', M, y);
+    y = doc.y + 4;
 
-    // Admission details
-    doc.fontSize(12)
-      .font('Helvetica-Bold')
-      .text('ADMISSION DETAILS:', 50, 330);
+    const details = [
+      ['Student Name', studentFullName],
+      ['Student ID', student.studentId],
+      ['Class Admitted', student.currentClassId.name],
+      ['Academic Session', student.admissionSession || 'N/A'],
+      ['Term', student.admissionTerm || 'N/A'],
+    ];
 
-    doc.fontSize(11)
-      .font('Helvetica')
-      .text(`Student Name: ${studentFullName}`, 70, 355);
+    details.forEach(([label, value]) => {
+      doc.fontSize(10).font('Helvetica-Bold').fillColor('#000')
+        .text(`${label}: `, M + 10, y, { continued: true, width: CW - 10 })
+        .font('Helvetica').text(value);
+      y = doc.y + 2;
+    });
 
-    doc.text(`Student ID: ${student.studentId}`, 70, 375);
-
-    doc.text(`Class Admitted: ${student.currentClassId.name}`, 70, 395);
-
-    doc.text(`Academic Session: ${student.admissionSession}`, 70, 415);
-
-    doc.text(`Term: ${student.admissionTerm}`, 70, 435);
-
-    // Admission requirements
-    doc.fontSize(12)
-      .font('Helvetica-Bold')
-      .text('ADMISSION REQUIREMENTS:', 50, 470);
+    // ── REQUIREMENTS ────────────────────────────────────────
+    y = doc.y + 8;
+    doc.fontSize(10).font('Helvetica-Bold').text('ADMISSION REQUIREMENTS:', M, y);
+    y = doc.y + 4;
 
     const requirements = [
       'Original and photocopies of birth certificate',
@@ -550,80 +555,52 @@ export const generateAdmissionLetter = async (req, res) => {
       'Passport photographs (4 copies)',
       'Medical certificate of fitness',
       'Payment of prescribed school fees',
-      'School uniform and other required materials'
+      'School uniform and other required materials',
     ];
 
-    let yPosition = 495;
-    requirements.forEach((requirement, index) => {
-      doc.fontSize(11)
-        .font('Helvetica')
-        .text(`${index + 1}. ${requirement}`, 70, yPosition);
-      yPosition += 20;
+    requirements.forEach((req, i) => {
+      doc.fontSize(10).font('Helvetica')
+        .text(`${i + 1}. ${req}`, M + 10, y, { width: CW - 10 });
+      y = doc.y + 1;
     });
 
-    // Resumption date
-    doc.fontSize(12)
-      .font('Helvetica-Bold')
-      .text('RESUMPTION DATE:', 50, yPosition + 20);
-
-    doc.fontSize(11)
-      .font('Helvetica')
+    // ── RESUMPTION ──────────────────────────────────────────
+    y = doc.y + 8;
+    doc.fontSize(10).font('Helvetica-Bold').text('RESUMPTION DATE:', M, y);
+    y = doc.y + 3;
+    doc.fontSize(10).font('Helvetica')
       .text(
-        `Classes for the ${student.admissionTerm} commence on [RESUMPTION DATE]. Students are expected to report to school by 8:00 AM on the resumption date.`,
-        50, yPosition + 45, {
-          width: doc.page.width - 100,
-          align: 'justify',
-        }
+        `Classes for the ${student.admissionTerm || ''} commence on [RESUMPTION DATE]. Students are expected to report to school by 8:00 AM.`,
+        M, y, { width: CW, align: 'justify' }
       );
 
-    // Closing
-    doc.fontSize(11)
-      .font('Helvetica')
+    // ── CLOSING ─────────────────────────────────────────────
+    y = doc.y + 8;
+    doc.fontSize(10).font('Helvetica')
       .text(
-        'We look forward to welcoming your child/ward to our school community and working together to ensure their academic success.',
-        50, yPosition + 90, {
-          width: doc.page.width - 100,
-          align: 'justify',
-        }
+        'We look forward to welcoming your child/ward to our school community. Congratulations!',
+        M, y, { width: CW }
       );
 
-    doc.text('Congratulations once again!', 50, yPosition + 130);
+    // ── SIGNATURE ───────────────────────────────────────────
+    y = doc.y + 14;
+    doc.fontSize(10).font('Helvetica').text('Yours faithfully,', M, y);
+    y = doc.y + 28; // space for signature
 
-    // Principal's signature section
-    doc.fontSize(11)
-      .font('Helvetica')
-      .text('Yours faithfully,', 50, yPosition + 170);
+    doc.fontSize(10).font('Helvetica-Bold').text("Principal's Signature: ________________________", M, y);
+    y = doc.y + 6;
+    doc.fontSize(10).font('Helvetica').text('Principal, Raphael\'s Academy School', M, y);
 
-    // Signature placeholder
-    doc.fontSize(10)
-      .font('Helvetica-Oblique')
-      .text('[Principal\'s Signature]', 50, yPosition + 210);
+    // Stamp on right
+    doc.fontSize(9).font('Helvetica-Oblique').fillColor('#888888')
+      .text('[OFFICIAL STAMP]', W - M - 120, y - 20, { width: 120, align: 'center' });
 
-    doc.fontSize(11)
-      .font('Helvetica-Bold')
-      .text('Rev. Fr. [Principal\'s Name]', 50, yPosition + 230);
+    // ── FOOTER ──────────────────────────────────────────────
+    const footerY = doc.page.height - 35;
+    doc.moveTo(M, footerY - 6).lineTo(W - M, footerY - 6).lineWidth(0.5).strokeColor('#aaaaaa').stroke();
+    doc.fontSize(7).font('Helvetica-Oblique').fillColor('#666666')
+      .text("This is an official document from Raphael's Academy School", M, footerY, { width: CW, align: 'center' });
 
-    doc.fontSize(10)
-      .font('Helvetica')
-      .text('Principal', 50, yPosition + 245);
-
-    // School stamp placeholder
-    doc.fontSize(10)
-      .font('Helvetica-Oblique')
-      .text('[SCHOOL OFFICIAL STAMP]', 350, yPosition + 210, {
-        align: 'center',
-        width: 150,
-      });
-
-    // Footer
-    doc.fontSize(8)
-      .font('Helvetica-Oblique')
-      .text('This is an official document from St. Raphael\'s Secondary School, Ushongo', 50, doc.page.height - 50, {
-        align: 'center',
-        width: doc.page.width - 100,
-      });
-
-    // Finalize the PDF
     doc.end();
   } catch (error) {
     res.status(500).json({

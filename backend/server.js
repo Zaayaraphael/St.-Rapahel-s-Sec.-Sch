@@ -26,6 +26,22 @@ if (process.env.NODE_ENV !== 'test') {
 // Trust proxy for accurate IP addresses behind reverse proxy
 app.set('trust proxy', 1);
 
+// CORS must be first — before rate limiting and other middleware
+// so preflight OPTIONS requests are handled correctly
+app.use(cors({
+  origin: [
+    process.env.CLIENT_URL || 'http://localhost:3000',
+    'http://localhost:3000',
+    'http://localhost:5173', // Vite default port
+  ],
+  credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS', 'PATCH'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
+}));
+
+// Handle preflight requests explicitly
+app.options('/{*path}', cors());
+
 // Enhanced security middleware
 app.use(helmet({
   contentSecurityPolicy: {
@@ -57,16 +73,7 @@ app.use(session({
   },
 }));
 
-// Rate limiting
-app.use('/api/', apiRateLimit);
-
-// CORS configuration
-app.use(cors({
-  origin: process.env.CLIENT_URL || 'http://localhost:3000',
-  credentials: true,
-  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization'],
-}));
+// Rate limiting removed — not needed for this school management app
 
 // Security middleware stack
 app.use(mongoSanitizeMiddleware); // MongoDB injection prevention

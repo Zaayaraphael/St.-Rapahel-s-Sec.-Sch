@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { getFileUrl } from '../../config/api';
 
 const StudentProfile = ({ profile }) => {
   if (!profile) {
@@ -38,7 +39,7 @@ const StudentProfile = ({ profile }) => {
             <div className="md:col-span-2 lg:col-span-1 flex justify-center md:justify-start">
               {profile.photo ? (
                 <img
-                  src={profile.photo}
+                  src={getFileUrl(profile.photo)}
                   alt={`${profile.firstName} ${profile.lastName}`}
                   className="w-32 h-32 rounded-full object-cover border-4 border-gray-200"
                 />

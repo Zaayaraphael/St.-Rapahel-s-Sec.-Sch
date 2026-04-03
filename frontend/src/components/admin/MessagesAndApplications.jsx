@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import axios from 'axios';
+import { API_BASE_URL } from '../../config/api';
 
 const MessagesAndApplications = () => {
   const [activeTab, setActiveTab] = useState('contact');
@@ -12,6 +13,8 @@ const MessagesAndApplications = () => {
   const token = localStorage.getItem('token');
   const config = { headers: { Authorization: `Bearer ${token}` } };
 
+  const normalize = (d) => Array.isArray(d) ? d : Array.isArray(d?.data) ? d.data : [];
+
   useEffect(() => {
     fetchContactMessages();
     fetchAdmissionRequests();
@@ -20,8 +23,8 @@ const MessagesAndApplications = () => {
 
   const fetchContactMessages = async () => {
     try {
-      const response = await axios.get('http://localhost:5000/api/admin/contact-messages', config);
-      setContactMessages(response.data);
+      const res = await axios.get(`${API_BASE_URL}/api/admin/contact-messages`, config);
+      setContactMessages(normalize(res.data));
     } catch (error) {
       console.error('Error fetching contact messages:', error);
     }
@@ -29,8 +32,8 @@ const MessagesAndApplications = () => {
 
   const fetchAdmissionRequests = async () => {
     try {
-      const response = await axios.get('http://localhost:5000/api/admin/admission-requests', config);
-      setAdmissionRequests(response.data);
+      const res = await axios.get(`${API_BASE_URL}/api/admin/admission-requests`, config);
+      setAdmissionRequests(normalize(res.data));
     } catch (error) {
       console.error('Error fetching admission requests:', error);
     }
@@ -38,8 +41,8 @@ const MessagesAndApplications = () => {
 
   const fetchJobApplications = async () => {
     try {
-      const response = await axios.get('http://localhost:5000/api/admin/job-applications', config);
-      setJobApplications(response.data);
+      const res = await axios.get(`${API_BASE_URL}/api/admin/job-applications`, config);
+      setJobApplications(normalize(res.data));
     } catch (error) {
       console.error('Error fetching job applications:', error);
     }
@@ -48,7 +51,7 @@ const MessagesAndApplications = () => {
   const updateContactStatus = async (id, status) => {
     setLoading(true);
     try {
-      await axios.put(`http://localhost:5000/api/admin/contact-messages/${id}`, { status }, config);
+      await axios.put(`${API_BASE_URL}/api/admin/contact-messages/${id}`, { status }, config);
       setMessage('Status updated successfully');
       fetchContactMessages();
     } catch (error) {
@@ -61,7 +64,7 @@ const MessagesAndApplications = () => {
   const updateAdmissionStatus = async (id, status) => {
     setLoading(true);
     try {
-      await axios.put(`http://localhost:5000/api/admin/admission-requests/${id}`, { status }, config);
+      await axios.put(`${API_BASE_URL}/api/admin/admission-requests/${id}`, { status }, config);
       setMessage('Status updated successfully');
       fetchAdmissionRequests();
     } catch (error) {
@@ -74,7 +77,7 @@ const MessagesAndApplications = () => {
   const updateJobStatus = async (id, status) => {
     setLoading(true);
     try {
-      await axios.put(`http://localhost:5000/api/admin/job-applications/${id}`, { status }, config);
+      await axios.put(`${API_BASE_URL}/api/admin/job-applications/${id}`, { status }, config);
       setMessage('Status updated successfully');
       fetchJobApplications();
     } catch (error) {

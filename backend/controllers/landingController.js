@@ -28,8 +28,8 @@ export const getSchoolInfo = async (req, res, next) => {
     res.status(200).json({
       success: true,
       data: {
-        schoolName: 'St. Raphael\'s Secondary School, Ushongo',
-        address: process.env.SCHOOL_ADDRESS || 'Ushongo, Benue State, Nigeria',
+        schoolName: 'Raphael\'s Academy School',
+        address: process.env.SCHOOL_ADDRESS || 'Benue State, Nigeria',
         motto: process.env.SCHOOL_MOTTO || 'Excellence in Education',
         schoolHistory: content.schoolHistory,
       },

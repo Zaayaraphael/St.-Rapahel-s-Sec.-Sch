@@ -5,8 +5,8 @@ const classSchema = new mongoose.Schema(
     name: {
       type: String,
       required: [true, 'Class name is required'],
-      enum: ['JSS 1', 'JSS 2', 'JSS 3', 'SS 1', 'SS 2', 'SS 3'],
       unique: true,
+      trim: true,
     },
   },
   {

@@ -44,7 +44,7 @@ const TimetableCreator = () => {
   const fetchSessions = async () => {
     try {
       const response = await axios.get(API_ENDPOINTS.admin.sessions, config);
-      setSessions(response.data);
+      setSessions(Array.isArray(response.data) ? response.data : Array.isArray(response.data?.data) ? response.data.data : []);
     } catch (error) {
       console.error('Error fetching sessions:', error);
     }
@@ -53,7 +53,7 @@ const TimetableCreator = () => {
   const fetchClasses = async () => {
     try {
       const response = await axios.get(API_ENDPOINTS.admin.classes, config);
-      setClasses(response.data);
+      setClasses(Array.isArray(response.data) ? response.data : Array.isArray(response.data?.data) ? response.data.data : []);
     } catch (error) {
       console.error('Error fetching classes:', error);
     }
@@ -62,7 +62,7 @@ const TimetableCreator = () => {
   const fetchSubjects = async () => {
     try {
       const response = await axios.get(API_ENDPOINTS.admin.subjects, config);
-      setSubjects(response.data);
+      setSubjects(Array.isArray(response.data) ? response.data : Array.isArray(response.data?.data) ? response.data.data : []);
     } catch (error) {
       console.error('Error fetching subjects:', error);
     }
@@ -71,7 +71,7 @@ const TimetableCreator = () => {
   const fetchStaff = async () => {
     try {
       const response = await axios.get(API_ENDPOINTS.admin.staff, config);
-      setStaff(response.data);
+      setStaff(Array.isArray(response.data) ? response.data : Array.isArray(response.data?.data) ? response.data.data : []);
     } catch (error) {
       console.error('Error fetching staff:', error);
     }
@@ -80,7 +80,7 @@ const TimetableCreator = () => {
   const fetchTimetables = async () => {
     try {
       const response = await axios.get(API_ENDPOINTS.exam.timetables, config);
-      setTimetables(response.data);
+      setTimetables(Array.isArray(response.data) ? response.data : Array.isArray(response.data?.data) ? response.data.data : []);
     } catch (error) {
       console.error('Error fetching timetables:', error);
     }
@@ -144,7 +144,7 @@ const TimetableCreator = () => {
       const sessionName = timetable?.sessionId?.name || 'Session';
       const termName = timetable?.termId?.name || 'Term';
 
-      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const url = window.URL.createObjectURL(new Blob([response.data], { type: 'application/pdf' }));
       const link = document.createElement('a');
       link.href = url;
       link.setAttribute('download', `Timetable_${className}_${termName}_${sessionName}.pdf`);

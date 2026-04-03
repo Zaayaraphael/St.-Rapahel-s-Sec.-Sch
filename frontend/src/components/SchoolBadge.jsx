@@ -8,13 +8,10 @@ const SchoolBadge = ({ className = '', size = 'md' }) => {
   return (
     <div className={`flex-shrink-0 ${className}`}>
       <img
-        src="/school-badge.png"
-        alt="St. Patrick's Secondary School Badge"
+        src="/images/school-badge.jpeg"
+        alt="Raphael's Academy School Badge"
         className={`${sizeClasses[size]} object-contain`}
-        onError={(e) => {
-          // Fallback to a placeholder if image doesn't load
-          e.target.style.display = 'none';
-        }}
+        onError={(e) => { e.target.style.display = 'none'; }}
       />
     </div>
   );

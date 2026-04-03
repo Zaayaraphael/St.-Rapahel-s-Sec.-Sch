@@ -26,6 +26,8 @@ export const API_ENDPOINTS = {
     logout: `${API_BASE_URL}/api/auth/logout`,
     profile: `${API_BASE_URL}/api/auth/profile`,
     changePassword: `${API_BASE_URL}/api/auth/change-password`,
+    forgotPassword: `${API_BASE_URL}/api/auth/forgot-password`,
+    resetPassword: (token) => `${API_BASE_URL}/api/auth/reset-password/${token}`,
   },
 
   // Landing page endpoints
@@ -110,15 +112,18 @@ export const API_ENDPOINTS = {
     // Student promotion
     promote: `${API_BASE_URL}/api/exam/promote`,
     
+    // Term update
+    updateTerm: (termId) => `${API_BASE_URL}/api/exam/terms/${termId}`,
+    
     // Document generation
     caSheet: (classId, termId, sessionId) => 
       `${API_BASE_URL}/api/exam/ca-sheet/${classId}/${termId}/${sessionId}`,
     resultSheet: (studentId, termId, sessionId) => 
       `${API_BASE_URL}/api/exam/result/${studentId}/${termId}/${sessionId}`,
     termlyBroadsheet: (classId, termId, sessionId) => 
-      `${API_BASE_URL}/api/exam/broadsheet/termly/${classId}/${termId}/${sessionId}`,
+      `${API_BASE_URL}/api/exam/termly-broadsheet/${classId}/${termId}/${sessionId}`,
     yearlyBroadsheet: (classId, sessionId) => 
-      `${API_BASE_URL}/api/exam/broadsheet/yearly/${classId}/${sessionId}`,
+      `${API_BASE_URL}/api/exam/yearly-broadsheet/${classId}/${sessionId}`,
     
     // Timetable management
     timetable: `${API_BASE_URL}/api/exam/timetable`,
@@ -126,7 +131,7 @@ export const API_ENDPOINTS = {
     
     // Scheme of work management
     schemeOfWork: `${API_BASE_URL}/api/exam/scheme-of-work`,
-    schemes: `${API_BASE_URL}/api/exam/schemes`,
+    schemes: `${API_BASE_URL}/api/exam/schemes-of-work`,
     
     // Exam timetable management
     examTimetable: `${API_BASE_URL}/api/exam/exam-timetable`,
@@ -182,6 +187,13 @@ export const getAuthConfig = () => {
   return {
     headers: getAuthHeader(),
   };
+};
+
+// Helper to build full URL for uploaded files (photos, etc.)
+export const getFileUrl = (path) => {
+  if (!path) return null;
+  if (path.startsWith('http')) return path;
+  return `${API_BASE_URL}${path}`;
 };
 
 export default API_BASE_URL;

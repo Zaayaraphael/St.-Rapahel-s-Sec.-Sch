@@ -15,7 +15,7 @@ import JobApplication from '../models/JobApplication.js';
 import { hashPassword } from '../utils/auth.js';
 import { generateStudentId } from '../utils/studentId.js';
 
-// ==================== Landing Page Content Management ====================
+// Landing Page Content Management 
 
 /**
  * Upload gallery image
@@ -282,7 +282,7 @@ export const uploadBackgroundImage = async (req, res) => {
   }
 };
 
-// ==================== Staff Management ====================
+//  Staff Management 
 
 /**
  * Register new staff member
@@ -326,19 +326,16 @@ export const registerStaff = async (req, res) => {
       });
     }
 
-    // Hash password
-    const hashedPassword = await hashPassword(password);
-
     // Handle photo upload
     const photo = req.file ? `/uploads/photos/${req.file.filename}` : null;
 
-    // Create user account
+    // Create user account — password hashing handled by User model pre-save hook
     const user = await User.create({
       firstName,
       middleName,
       lastName,
       email,
-      password: hashedPassword,
+      password,
       role,
       photo,
     });
@@ -375,10 +372,10 @@ export const registerStaff = async (req, res) => {
       },
     });
   } catch (error) {
+    console.error('Register staff error:', error.message, error.stack);
     res.status(500).json({
       success: false,
-      message: 'Error registering staff member.',
-      error: error.message,
+      message: error.message || 'Error registering staff member.',
     });
   }
 };
@@ -450,6 +447,7 @@ export const updateStaff = async (req, res) => {
 
     // Update staff fields
     const allowedFields = [
+      'firstName','middleName','lastName',
       'nationality', 'state', 'localGovernment', 'dateOfBirth',
       'department', 'phoneNumber', 'address', 'emergencyContact',
       'qualification', 'subjectsTaught'
@@ -523,7 +521,7 @@ export const deleteStaff = async (req, res) => {
   }
 };
 
-// ==================== Student Management ====================
+// Student Management 
 
 /**
  * Register new student
@@ -557,18 +555,15 @@ export const registerStudent = async (req, res) => {
     // Generate unique Student ID
     const studentId = await generateStudentId();
 
-    // Hash password
-    const hashedPassword = await hashPassword(password);
-
     // Handle photo upload
     const photo = req.file ? `/uploads/photos/${req.file.filename}` : null;
 
-    // Create user account
+    // Create user account — password hashing handled by User model pre-save hook
     const user = await User.create({
       firstName,
       middleName,
       lastName,
-      password: hashedPassword,
+      password,
       role: 'Student',
       photo,
     });
@@ -611,10 +606,10 @@ export const registerStudent = async (req, res) => {
       },
     });
   } catch (error) {
+    console.error('Register student error:', error.message);
     res.status(500).json({
       success: false,
-      message: 'Error registering student.',
-      error: error.message,
+      message: error.message || 'Error registering student.',
     });
   }
 };
@@ -764,7 +759,7 @@ export const deleteStudent = async (req, res) => {
   }
 };
 
-// ==================== Subject Management ====================
+//Subject Management 
 
 /**
  * Create new subject
