@@ -29,11 +29,25 @@ app.set('trust proxy', 1);
 // CORS must be first — before rate limiting and other middleware
 // so preflight OPTIONS requests are handled correctly
 app.use(cors({
-  origin: [
-    process.env.CLIENT_URL || 'http://localhost:3000',
-    'http://localhost:3000',
-    'http://localhost:5173', // Vite default port
-  ],
+  origin: (origin, callback) => {
+    // Allow requests with no origin (mobile apps, curl, etc.)
+    if (!origin) return callback(null, true);
+
+    const allowed = [
+      process.env.CLIENT_URL || 'http://localhost:3000',
+      'http://localhost:3000',
+      'http://localhost:5173',
+    ];
+
+    // Allow any vercel.app subdomain (covers preview deployments)
+    const isVercel = origin.endsWith('.vercel.app');
+
+    if (allowed.includes(origin) || isVercel) {
+      callback(null, true);
+    } else {
+      callback(new Error(`CORS: origin ${origin} not allowed`));
+    }
+  },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS', 'PATCH'],
   allowedHeaders: ['Content-Type', 'Authorization'],
