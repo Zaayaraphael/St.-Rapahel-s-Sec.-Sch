@@ -1,8 +1,7 @@
 import { useState, useEffect } from 'react';
 import axios from 'axios';
 import { API_ENDPOINTS, getAuthConfig } from '../../config/api';
-
-const ExamTimetableViewer = () => {
+import { openOrDownloadPdf } from '../../utils/printPdf'; = () => {
   const [examTimetables, setExamTimetables] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -70,11 +69,7 @@ const ExamTimetableViewer = () => {
       );
 
       const blob = new Blob([response.data], { type: 'application/pdf' });
-      const url = window.URL.createObjectURL(blob);
-      const printWindow = window.open(url);
-      printWindow.onload = () => {
-        printWindow.print();
-      };
+      openOrDownloadPdf(blob, 'exam-timetable.pdf');
     } catch (error) {
       console.error('Error printing:', error);
       alert('Failed to print exam timetable');

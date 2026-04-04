@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import axios from 'axios';
 import { API_ENDPOINTS, getAuthConfig, getFileUrl } from '../../config/api';
+import { openOrDownloadPdf } from '../../utils/printPdf';
 
 const YearlyResults = () => {
   const [results, setResults] = useState(null);
@@ -124,11 +125,7 @@ const YearlyResults = () => {
       );
 
       const blob = new Blob([response.data], { type: 'application/pdf' });
-      const url = window.URL.createObjectURL(blob);
-      const printWindow = window.open(url);
-      printWindow.onload = () => {
-        printWindow.print();
-      };
+      openOrDownloadPdf(blob, 'yearly-result.pdf');
     } catch (error) {
       console.error('Error printing result:', error);
       alert('Failed to print result');

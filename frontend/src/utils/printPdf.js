@@ -6,9 +6,32 @@
  *          opens it (where the user can print/share from there).
  */
 
-const isMobile = () =>
+export const isMobileDevice = () =>
   /Android|iPhone|iPad|iPod|Opera Mini|IEMobile|WPDesktop/i.test(navigator.userAgent) ||
-  (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent)); // iPad
+  (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+
+/**
+ * For components that use window.open() + printWindow.print() pattern.
+ * On mobile: downloads the file. On desktop: opens in new tab for printing.
+ */
+export const openOrDownloadPdf = (blob, filename = 'document.pdf') => {
+  const url = URL.createObjectURL(blob);
+  if (isMobileDevice()) {
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+  } else {
+    const win = window.open(url);
+    if (win) {
+      win.onload = () => { win.focus(); win.print(); };
+    }
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+  }
+};
 
 export const printPdf = async (fetchFn, filename = 'document.pdf') => {
   const response = await fetchFn();
@@ -16,7 +39,7 @@ export const printPdf = async (fetchFn, filename = 'document.pdf') => {
   const url = URL.createObjectURL(blob);
 
   // ── Mobile: just trigger a download / open in native viewer ──────────
-  if (isMobile()) {
+  if (isMobileDevice()) {
     const a = document.createElement('a');
     a.href = url;
     a.download = filename;

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import axios from 'axios';
 import { API_ENDPOINTS } from '../../config/api';
+import { openOrDownloadPdf } from '../../utils/printPdf';
 
 const AdmissionLetter = () => {
   const [students, setStudents] = useState([]);
@@ -77,12 +78,11 @@ const AdmissionLetter = () => {
     try {
       const response = await axios.get(buildUrl(selectedStudent), { ...config, responseType: 'blob' });
 
-      // Create blob URL and open in new tab
-      const url = window.URL.createObjectURL(new Blob([response.data], { type: 'application/pdf' }));
-      window.open(url, '_blank');
-      window.URL.revokeObjectURL(url);
+      // Create blob URL and open in new tab / download on mobile
+      const blob = new Blob([response.data], { type: 'application/pdf' });
+      openOrDownloadPdf(blob, `admission-letter-${selectedStudent}.pdf`);
       
-      setMessage('Admission letter opened in new tab!');
+      setMessage('Admission letter opened!');
     } catch (error) {
       setMessage('Error generating letter: ' + (error.response?.data?.message || error.message));
     } finally {

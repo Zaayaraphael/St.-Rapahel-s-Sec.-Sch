@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import axios from 'axios';
 import { API_ENDPOINTS, getAuthConfig, getFileUrl } from '../../config/api';
+import { openOrDownloadPdf } from '../../utils/printPdf';
 
 const TermlyResults = () => {
   const [results, setResults] = useState(null);
@@ -141,11 +142,8 @@ const TermlyResults = () => {
       );
 
       const blob = new Blob([response.data], { type: 'application/pdf' });
-      const url = window.URL.createObjectURL(blob);
-      const printWindow = window.open(url);
-      printWindow.onload = () => {
-        printWindow.print();
-      };
+      const filename = `termly-result-${results.student.studentId}-${results.session}-${results.term}.pdf`;
+      openOrDownloadPdf(blob, filename);
     } catch (error) {
       console.error('Error printing result:', error);
       alert('Failed to print result');
