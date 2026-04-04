@@ -53,8 +53,7 @@ app.use(cors({
   optionsSuccessStatus: 200,
 }));
 
-// Handle ALL preflight requests explicitly before any other middleware
-app.options('/(.*)', cors());
+// CORS handles preflight automatically via the middleware above
 
 // Enhanced security middleware
 app.use(helmet({
