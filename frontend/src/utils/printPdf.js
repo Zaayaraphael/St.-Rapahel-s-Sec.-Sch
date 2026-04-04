@@ -15,16 +15,28 @@ export const isMobileDevice = () =>
 
 /**
  * Used by components that previously called window.open(blobUrl).
- * On mobile: navigates to the blob URL (opens native PDF viewer).
+ * On mobile: opens in new tab (better compatibility than navigating current tab).
  * On desktop: opens in new tab + triggers print.
  */
 export const openOrDownloadPdf = (blob, filename = 'document.pdf') => {
   const url = URL.createObjectURL(blob);
 
   if (isMobileDevice()) {
-    // Navigate current tab — mobile browsers open PDFs natively
-    window.location.href = url;
-    // Note: blob URL stays valid until page unloads
+    // Open in new tab — mobile browsers handle blob PDFs better this way
+    const win = window.open(url, '_blank');
+    if (win) {
+      // Try to trigger print after a short delay
+      setTimeout(() => {
+        try {
+          win.focus();
+          win.print();
+        } catch (e) {
+          // Print might not be available, but PDF should still open
+          console.log('Print not available, PDF opened in new tab');
+        }
+      }, 1000);
+    }
+    setTimeout(() => URL.revokeObjectURL(url), 60000); // Keep longer for mobile
   } else {
     const win = window.open(url);
     if (win) {
@@ -36,7 +48,7 @@ export const openOrDownloadPdf = (blob, filename = 'document.pdf') => {
 
 /**
  * Used by printPdf() overlay components (ResultSheet, CASheet, Broadsheet).
- * On mobile: navigates to blob URL.
+ * On mobile: opens in new tab with print attempt.
  * On desktop: shows full-screen overlay with iframe + Print button.
  */
 export const printPdf = async (fetchFn, filename = 'document.pdf') => {
@@ -45,7 +57,19 @@ export const printPdf = async (fetchFn, filename = 'document.pdf') => {
   const url = URL.createObjectURL(blob);
 
   if (isMobileDevice()) {
-    window.location.href = url;
+    // Open in new tab and try to print
+    const win = window.open(url, '_blank');
+    if (win) {
+      setTimeout(() => {
+        try {
+          win.focus();
+          win.print();
+        } catch (e) {
+          console.log('Print not available, PDF opened in new tab');
+        }
+      }, 1000);
+    }
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
     return;
   }
 

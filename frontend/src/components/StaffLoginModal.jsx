@@ -139,11 +139,11 @@ const StaffLoginModal = ({ isOpen, onClose }) => {
               )}
 
               {/* Breathing space before button */}
-              <div className="pt-8">
+              <div className="pt-6">
                 <button type="submit" disabled={loading}
-                  className="w-full py-3.5 bg-blue-600 text-white font-semibold text-base rounded-lg
+                  className="w-full py-3 bg-blue-600 text-white font-semibold text-base rounded-lg
                     transition-colors disabled:opacity-50 disabled:cursor-not-allowed
-                    flex items-center justify-center gap-2"
+                    flex items-center justify-center gap-2 hover:bg-blue-700"
                   style={{ backgroundColor: loading ? undefined : '#2563eb' }}
                   onMouseEnter={e => !loading && (e.currentTarget.style.backgroundColor = '#1d4ed8')}
                   onMouseLeave={e => !loading && (e.currentTarget.style.backgroundColor = '#2563eb')}>

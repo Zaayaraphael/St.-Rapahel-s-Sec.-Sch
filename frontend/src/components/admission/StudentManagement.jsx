@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
 import axios from 'axios';
-import { API_ENDPOINTS } from '../../config/api';
-import { getFileUrl } from '../../config/api';
+import { API_ENDPOINTS, getFileUrl } from '../../config/api';
+import { ResponsiveTable } from '../ui/Table';
+import { Card, CardContent } from '../ui/Card';
 
 const StudentManagement = () => {
   const [students, setStudents] = useState([]);
@@ -119,7 +120,7 @@ const StudentManagement = () => {
 
       {/* Search Bar */}
       <div className="bg-white p-4 rounded-lg shadow">
-        <div className="flex gap-4">
+        <div className="flex flex-col sm:flex-row gap-4">
           <input
             type="text"
             placeholder="Search by name or Student ID..."
@@ -128,21 +129,23 @@ const StudentManagement = () => {
             onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
             className="flex-1 px-4 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500"
           />
-          <button
-            onClick={handleSearch}
-            className="px-6 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition"
-          >
-            Search
-          </button>
-          <button
-            onClick={() => {
-              setSearchQuery('');
-              fetchStudents();
-            }}
-            className="px-6 py-2 bg-gray-300 text-gray-700 rounded-md hover:bg-gray-400 transition"
-          >
-            Clear
-          </button>
+          <div className="btn-group">
+            <button
+              onClick={handleSearch}
+              className="btn-primary rounded-lg"
+            >
+              Search
+            </button>
+            <button
+              onClick={() => {
+                setSearchQuery('');
+                fetchStudents();
+              }}
+              className="btn-secondary rounded-lg"
+            >
+              Clear
+            </button>
+          </div>
         </div>
       </div>
 
@@ -151,7 +154,7 @@ const StudentManagement = () => {
         <div className="bg-white p-6 rounded-lg shadow">
           <h3 className="text-lg font-semibold mb-4">Edit Student</h3>
           <form onSubmit={handleUpdate} className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700">First Name *</label>
                 <input
@@ -250,18 +253,18 @@ const StudentManagement = () => {
                 className="mt-1 w-full"
               />
             </div>
-            <div className="flex gap-4">
+            <div className="btn-group">
               <button
                 type="submit"
                 disabled={loading}
-                className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:bg-gray-400"
+                className="btn-primary rounded-lg disabled:opacity-50"
               >
                 Update Student
               </button>
               <button
                 type="button"
                 onClick={handleCancel}
-                className="px-4 py-2 bg-gray-300 text-gray-700 rounded-md hover:bg-gray-400"
+                className="btn-secondary rounded-lg"
               >
                 Cancel
               </button>
@@ -275,69 +278,149 @@ const StudentManagement = () => {
         <div className="px-6 py-4 border-b border-gray-200">
           <h3 className="text-lg font-semibold">All Students ({students.length})</h3>
         </div>
-        <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-gray-200">
-            <thead className="bg-gray-50">
-              <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Photo</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Student ID</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Name</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Class</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Parent Phone</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Password</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="bg-white divide-y divide-gray-200">
-              {students.map((student) => (
-                <tr key={student._id}>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    {student.userId?.photo && (
-                      <img
-                        src={getFileUrl(student.userId.photo)}
-                        alt={student.userId?.firstName}
-                        className="w-10 h-10 rounded-full object-cover"
-                      />
-                    )}
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap">{student.studentId}</td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    {student.userId?.firstName} {student.userId?.middleName} {student.userId?.lastName}
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap">{student.currentClassId?.name}</td>
-                  <td className="px-6 py-4 whitespace-nowrap">{student.parentPhoneNumber}</td>
-                  <td className="px-6 py-4 whitespace-nowrap">
+        <ResponsiveTable
+          data={students}
+          columns={[
+            {
+              key: 'photo',
+              header: 'Photo',
+              render: (student) => (
+                student.userId?.photo ? (
+                  <img
+                    src={getFileUrl(student.userId.photo)}
+                    alt={student.userId?.firstName}
+                    className="w-10 h-10 rounded-full object-cover"
+                  />
+                ) : (
+                  <div className="w-10 h-10 rounded-full bg-gray-200 flex items-center justify-center">
+                    <span className="text-xs text-gray-500">
+                      {student.userId?.firstName?.[0]}{student.userId?.lastName?.[0]}
+                    </span>
+                  </div>
+                )
+              )
+            },
+            {
+              key: 'studentId',
+              header: 'Student ID',
+              render: (student) => <span className="font-mono text-sm">{student.studentId}</span>
+            },
+            {
+              key: 'name',
+              header: 'Name',
+              render: (student) => `${student.userId?.firstName || ''} ${student.userId?.middleName || ''} ${student.userId?.lastName || ''}`.trim()
+            },
+            {
+              key: 'class',
+              header: 'Class',
+              render: (student) => student.currentClassId?.name || '—'
+            },
+            {
+              key: 'parentPhone',
+              header: 'Parent Phone',
+              render: (student) => student.parentPhoneNumber || '—'
+            },
+            {
+              key: 'password',
+              header: 'Password',
+              render: (student) => (
+                <div className="flex items-center gap-2">
+                  <span className="font-mono text-sm text-gray-800 min-w-[80px]">
+                    {visiblePasswords[student._id] ? (student.plainPassword || '—') : '••••••••'}
+                  </span>
+                  {student.plainPassword && (
+                    <button onClick={() => togglePassword(student._id)}
+                      className="text-xs text-blue-600 hover:text-blue-800 underline whitespace-nowrap">
+                      {visiblePasswords[student._id] ? 'Hide' : 'Show'}
+                    </button>
+                  )}
+                </div>
+              )
+            },
+            {
+              key: 'actions',
+              header: 'Actions',
+              render: (student) => (
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => handleEdit(student)}
+                    className="text-blue-600 hover:text-blue-900 text-sm font-medium"
+                  >
+                    Edit
+                  </button>
+                  <button
+                    onClick={() => handleDelete(student._id)}
+                    className="text-red-600 hover:text-red-900 text-sm font-medium"
+                  >
+                    Delete
+                  </button>
+                </div>
+              )
+            }
+          ]}
+          mobileCard={({ data: student }) => (
+            <Card>
+              <CardContent className="p-4">
+                <div className="flex items-start gap-3 mb-3">
+                  {student.userId?.photo ? (
+                    <img
+                      src={getFileUrl(student.userId.photo)}
+                      alt={student.userId?.firstName}
+                      className="w-12 h-12 rounded-full object-cover flex-shrink-0"
+                    />
+                  ) : (
+                    <div className="w-12 h-12 rounded-full bg-gray-200 flex items-center justify-center flex-shrink-0">
+                      <span className="text-sm text-gray-500">
+                        {student.userId?.firstName?.[0]}{student.userId?.lastName?.[0]}
+                      </span>
+                    </div>
+                  )}
+                  <div className="flex-1 min-w-0">
+                    <h3 className="font-medium text-gray-900 truncate">
+                      {student.userId?.firstName} {student.userId?.middleName} {student.userId?.lastName}
+                    </h3>
+                    <p className="text-sm text-gray-500 font-mono">{student.studentId}</p>
+                    <p className="text-sm text-gray-600">{student.currentClassId?.name}</p>
+                  </div>
+                </div>
+                <div className="space-y-2 mb-3">
+                  <div className="flex justify-between">
+                    <span className="text-sm text-gray-600">Parent Phone:</span>
+                    <span className="text-sm text-gray-900">{student.parentPhoneNumber || '—'}</span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm text-gray-600">Password:</span>
                     <div className="flex items-center gap-2">
-                      <span className="font-mono text-sm text-gray-800 min-w-[80px]">
+                      <span className="font-mono text-sm text-gray-800">
                         {visiblePasswords[student._id] ? (student.plainPassword || '—') : '••••••••'}
                       </span>
                       {student.plainPassword && (
                         <button onClick={() => togglePassword(student._id)}
-                          className="text-xs text-blue-600 hover:text-blue-800 underline whitespace-nowrap">
+                          className="text-xs text-blue-600 hover:text-blue-800 underline">
                           {visiblePasswords[student._id] ? 'Hide' : 'Show'}
                         </button>
                       )}
                     </div>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <button
-                      onClick={() => handleEdit(student)}
-                      className="text-blue-600 hover:text-blue-900 mr-4"
-                    >
-                      Edit
-                    </button>
-                    <button
-                      onClick={() => handleDelete(student._id)}
-                      className="text-red-600 hover:text-red-900"
-                    >
-                      Delete
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                  </div>
+                </div>
+                <div className="flex gap-3">
+                  <button
+                    onClick={() => handleEdit(student)}
+                    className="flex-1 px-3 py-2 bg-blue-50 text-blue-700 rounded-md text-sm font-medium hover:bg-blue-100 transition-colors"
+                  >
+                    Edit
+                  </button>
+                  <button
+                    onClick={() => handleDelete(student._id)}
+                    className="flex-1 px-3 py-2 bg-red-50 text-red-700 rounded-md text-sm font-medium hover:bg-red-100 transition-colors"
+                  >
+                    Delete
+                  </button>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+        />
       </div>
     </div>
   );

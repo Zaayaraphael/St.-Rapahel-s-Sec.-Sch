@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
 import axios from 'axios';
 import { API_ENDPOINTS } from '../../config/api';
+import { ResponsiveTable } from '../ui/Table';
+import { Card, CardContent } from '../ui/Card';
 
 const ClassManagement = () => {
   const [classes, setClasses] = useState([]);
@@ -83,7 +85,7 @@ const ClassManagement = () => {
         <h2 className="text-2xl font-bold text-gray-900">Class Management</h2>
         <button
           onClick={() => setShowForm(true)}
-          className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700"
+          className="btn-primary rounded-lg"
         >
           Create New Class
         </button>
@@ -117,16 +119,16 @@ const ClassManagement = () => {
                 className="w-full px-3 py-2.5 border border-gray-300 text-sm bg-white text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-blue-400 hover:border-gray-400 transition-colors"
               />
             </div>
-            <div className="flex items-center justify-end gap-3 mt-6 pt-5 border-t border-gray-200">
+            <div className="btn-group justify-end mt-6 pt-5 border-t border-gray-200">
               <button type="button" onClick={handleCancel}
-                className="flex items-center gap-2 px-6 py-2.5 border border-red-400 text-sm text-red-600 hover:bg-red-50 transition-colors font-medium">
+                className="btn-outline text-red-600 border-red-400 hover:bg-red-50 rounded-lg">
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
                 </svg>
                 Cancel
               </button>
               <button type="submit" disabled={loading}
-                className="flex items-center gap-2 px-7 py-2.5 bg-green-600 hover:bg-green-700 text-white text-sm font-medium transition-colors disabled:opacity-50">
+                className="btn-success rounded-lg disabled:opacity-50">
                 {loading ? (
                   <svg className="animate-spin h-4 w-4" fill="none" viewBox="0 0 24 24">
                     <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
@@ -146,39 +148,67 @@ const ClassManagement = () => {
 
       {/* Class List */}
       <div className="bg-white rounded-lg shadow overflow-hidden">
-        <table className="min-w-full divide-y divide-gray-200">
-          <thead className="bg-gray-50">
-            <tr>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Class Name</th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Created At</th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Actions</th>
-            </tr>
-          </thead>
-          <tbody className="bg-white divide-y divide-gray-200">
-            {classes.map((classItem) => (
-              <tr key={classItem._id}>
-                <td className="px-6 py-4 whitespace-nowrap font-medium">{classItem.name}</td>
-                <td className="px-6 py-4 whitespace-nowrap text-gray-600">
-                  {new Date(classItem.createdAt).toLocaleDateString()}
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap">
+        <ResponsiveTable
+          data={classes}
+          columns={[
+            {
+              key: 'name',
+              header: 'Class Name',
+              render: (item) => <span className="font-medium">{item.name}</span>
+            },
+            {
+              key: 'createdAt',
+              header: 'Created At',
+              render: (item) => new Date(item.createdAt).toLocaleDateString()
+            },
+            {
+              key: 'actions',
+              header: 'Actions',
+              render: (item) => (
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => handleEdit(item)}
+                    className="text-blue-600 hover:text-blue-900 text-sm font-medium"
+                  >
+                    Edit
+                  </button>
+                  <button
+                    onClick={() => handleDelete(item._id)}
+                    className="text-red-600 hover:text-red-900 text-sm font-medium"
+                  >
+                    Delete
+                  </button>
+                </div>
+              )
+            }
+          ]}
+          mobileCard={({ data: classItem }) => (
+            <Card>
+              <CardContent className="p-4">
+                <div className="flex justify-between items-start mb-3">
+                  <h3 className="font-medium text-gray-900">{classItem.name}</h3>
+                  <span className="text-xs text-gray-500">
+                    {new Date(classItem.createdAt).toLocaleDateString()}
+                  </span>
+                </div>
+                <div className="flex gap-3">
                   <button
                     onClick={() => handleEdit(classItem)}
-                    className="text-blue-600 hover:text-blue-900 mr-4"
+                    className="flex-1 px-3 py-2 bg-blue-50 text-blue-700 rounded-md text-sm font-medium hover:bg-blue-100 transition-colors"
                   >
                     Edit
                   </button>
                   <button
                     onClick={() => handleDelete(classItem._id)}
-                    className="text-red-600 hover:text-red-900"
+                    className="flex-1 px-3 py-2 bg-red-50 text-red-700 rounded-md text-sm font-medium hover:bg-red-100 transition-colors"
                   >
                     Delete
                   </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+        />
       </div>
     </div>
   );
