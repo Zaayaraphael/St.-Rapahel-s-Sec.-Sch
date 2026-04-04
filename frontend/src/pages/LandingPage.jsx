@@ -16,11 +16,39 @@ const LandingPage = () => {
   const [landingData, setLandingData] = useState(null);
   const [showAdmissionModal, setShowAdmissionModal] = useState(false);
   const [showJobModal, setShowJobModal] = useState(false);
+  const [portalStatus, setPortalStatus] = useState({ jobApplicationOpen: false, admissionOpen: false });
+  const [portalNotice, setPortalNotice] = useState(null); // 'job' | 'admission' | null
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     fetchLandingData();
+    fetchPortalStatus();
   }, []);
+
+  const fetchPortalStatus = async () => {
+    try {
+      const res = await axios.get(API_ENDPOINTS.landing.portalStatus);
+      setPortalStatus(res.data?.data || {});
+    } catch {
+      // silently fail — defaults to closed
+    }
+  };
+
+  const handleVacancyClick = () => {
+    if (portalStatus.jobApplicationOpen) {
+      setShowJobModal(true);
+    } else {
+      setPortalNotice('job');
+    }
+  };
+
+  const handleAdmissionClick = () => {
+    if (portalStatus.admissionOpen) {
+      setShowAdmissionModal(true);
+    } else {
+      setPortalNotice('admission');
+    }
+  };
 
   const fetchLandingData = async () => {
     try {
@@ -55,9 +83,9 @@ const LandingPage = () => {
 
   // Static background images from public folder
   const backgroundImages = [
-    '/images/bg1.jpeg',
-    '/images/bg2.jpeg',
-    '/images/bg3.jpeg',
+    '/images/bg1.jfif',
+    '/images/bg2.jfif',
+    '/images/bg3.jfif',
   ];
   const schoolInfo = landingData?.info || {};
   const statistics = landingData?.statistics || {};
@@ -65,8 +93,8 @@ const LandingPage = () => {
   return (
     <div className="min-h-screen">
       <Navbar
-        onAdmissionClick={() => setShowAdmissionModal(true)}
-        onVacancyClick={() => setShowJobModal(true)}
+        onAdmissionClick={handleAdmissionClick}
+        onVacancyClick={handleVacancyClick}
       />
 
       {/* Hero Section with Background Carousel */}
@@ -186,7 +214,7 @@ const LandingPage = () => {
 
             {/* Student Portal */}
             <div>
-              <h4 className="text-white font-semibold text-sm uppercase tracking-wider mb-4">Student Portal</h4>
+              <h4 className="text-white font-semibold text-sm uppercase tracking-wider  mb-4">Student Portal</h4>
               <ul className="space-y-2.5 text-sm">
                 <li><span className="text-gray-400">View Results</span></li>
                 <li><span className="text-gray-400">Check Timetable</span></li>
@@ -242,6 +270,45 @@ const LandingPage = () => {
         isOpen={showJobModal}
         onClose={() => setShowJobModal(false)}
       />
+
+      {/* Portal closed / open notice modal */}
+      {portalNotice && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-8 text-center">
+            {portalNotice === 'job' ? (
+              <>
+                <div className="w-14 h-14 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                  <svg className="w-7 h-7 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                </div>
+                <h3 className="text-xl font-bold text-gray-900 mb-2">Applications Closed</h3>
+                <p className="text-gray-600 text-sm">
+                  Job applications are not currently open at Raphael's Academy School. Please check back later or contact the school for more information.
+                </p>
+              </>
+            ) : (
+              <>
+                <div className="w-14 h-14 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                  <svg className="w-7 h-7 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                </div>
+                <h3 className="text-xl font-bold text-gray-900 mb-2">Admissions Closed</h3>
+                <p className="text-gray-600 text-sm">
+                  Admission applications are not currently open at Raphael's Academy School. Please check back later or contact the school for more information.
+                </p>
+              </>
+            )}
+            <button
+              onClick={() => setPortalNotice(null)}
+              className="mt-6 px-8 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition text-sm font-medium"
+            >
+              Close
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

@@ -205,27 +205,27 @@ const SessionTermManagement = () => {
                     </span>
                   )}
                 </div>
-                <div className="flex space-x-2">
+                <div className="flex items-center gap-3">
                   <button
                     onClick={() => {
                       setSelectedSession(session);
                       setShowTermModal(true);
                     }}
-                    className="px-3 py-1 bg-blue-600 text-white text-sm rounded hover:bg-blue-700"
+                    className="px-4 py-2 bg-blue-600 text-white text-sm rounded-md hover:bg-blue-700 transition-colors"
                   >
                     Add Term
                   </button>
                   {!session.isActive && (
                     <button
                       onClick={() => handleActivateSession(session._id)}
-                      className="px-3 py-1 bg-green-600 text-white text-sm rounded hover:bg-green-700"
+                      className="px-4 py-2 bg-green-600 text-white text-sm rounded-md hover:bg-green-700 transition-colors"
                     >
                       Activate
                     </button>
                   )}
                   <button
                     onClick={() => handleDeleteSession(session._id)}
-                    className="px-3 py-1 bg-red-600 text-white text-sm rounded hover:bg-red-700"
+                    className="px-4 py-2 bg-red-600 text-white text-sm rounded-md hover:bg-red-700 transition-colors"
                   >
                     Delete
                   </button>
@@ -279,24 +279,24 @@ const SessionTermManagement = () => {
                           )}
                         </div>
                         
-                        <div className="flex space-x-2 ml-4">
+                        <div className="flex items-center gap-3 ml-4">
                           {!term.isActive && (
                             <button
                               onClick={() => handleActivateTerm(session._id, term._id)}
-                              className="px-2 py-1 bg-green-600 text-white text-xs rounded hover:bg-green-700"
+                              className="px-3 py-1.5 bg-green-600 text-white text-xs rounded-md hover:bg-green-700 transition-colors"
                             >
                               Activate
                             </button>
                           )}
                           <button
                             onClick={() => handleEditTerm(session, term)}
-                            className="px-2 py-1 bg-yellow-500 text-white text-xs rounded hover:bg-yellow-600"
+                            className="px-3 py-1.5 bg-yellow-500 text-white text-xs rounded-md hover:bg-yellow-600 transition-colors"
                           >
                             Edit
                           </button>
                           <button
                             onClick={() => handleDeleteTerm(session._id, term._id)}
-                            className="px-2 py-1 bg-red-600 text-white text-xs rounded hover:bg-red-700"
+                            className="px-3 py-1.5 bg-red-600 text-white text-xs rounded-md hover:bg-red-700 transition-colors"
                           >
                             Delete
                           </button>

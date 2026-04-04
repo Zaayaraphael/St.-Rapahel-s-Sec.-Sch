@@ -5,7 +5,7 @@ import AdmissionRequest from '../models/AdmissionRequest.js';
 import { hashPassword } from '../utils/auth.js';
 import { generateStudentId } from '../utils/studentId.js';
 
-// ==================== Student Admission ====================
+// Student Admission 
 
 /**
  * Admit new student
@@ -102,7 +102,7 @@ export const admitStudent = async (req, res) => {
   }
 };
 
-// ==================== Student Management ====================
+// Student Management 
 
 /**
  * Get all students
@@ -332,7 +332,7 @@ export const searchStudents = async (req, res) => {
   }
 };
 
-// ==================== Class-based Student Retrieval ====================
+// Class-based Student Retrieval 
 
 /**
  * Get students by class
@@ -406,7 +406,7 @@ export const getGraduatedStudents = async (req, res) => {
   }
 };
 
-// ==================== Admission Letter Generation ====================
+// Admission Letter Generation 
 
 /**
  * Generate admission letter PDF
@@ -415,6 +415,7 @@ export const getGraduatedStudents = async (req, res) => {
 export const generateAdmissionLetter = async (req, res) => {
   try {
     const { studentId } = req.params;
+    const { resumptionDate } = req.query;
 
     const student = await Student.findById(studentId)
       .populate('userId', 'firstName middleName lastName')
@@ -455,7 +456,7 @@ export const generateAdmissionLetter = async (req, res) => {
     const M = 50; // margin
     const CW = W - M * 2;
 
-    // ── HEADER ──────────────────────────────────────────────
+    // HEADER 
     const badgeSize = 60;
     const headerY = 40;
 
@@ -490,7 +491,7 @@ export const generateAdmissionLetter = async (req, res) => {
     const divY = headerY + badgeSize + 8;
     doc.moveTo(M, divY).lineTo(W - M, divY).lineWidth(1).strokeColor('#000000').stroke();
 
-    // ── DATE & TITLE ────────────────────────────────────────
+    // DATE & TITLE 
     let y = divY + 12;
     const currentDate = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
     doc.fontSize(10).font('Helvetica').fillColor('#000000')
@@ -504,7 +505,7 @@ export const generateAdmissionLetter = async (req, res) => {
     const titleW = 160;
     doc.moveTo(W / 2 - titleW / 2, y + 18).lineTo(W / 2 + titleW / 2, y + 18).lineWidth(1).stroke();
 
-    // ── SALUTATION ──────────────────────────────────────────
+    // SALUTATION 
     y += 28;
     const studentFullName = `${student.userId.firstName} ${student.userId.middleName || ''} ${student.userId.lastName}`.trim();
 
@@ -524,7 +525,7 @@ export const generateAdmissionLetter = async (req, res) => {
         { width: CW, align: 'justify' }
       );
 
-    // ── ADMISSION DETAILS ───────────────────────────────────
+    // ADMISSION DETAILS
     y = doc.y + 10;
     doc.fontSize(10).font('Helvetica-Bold').text('ADMISSION DETAILS:', M, y);
     y = doc.y + 4;
@@ -544,7 +545,7 @@ export const generateAdmissionLetter = async (req, res) => {
       y = doc.y + 2;
     });
 
-    // ── REQUIREMENTS ────────────────────────────────────────
+    // REQUIREMENTS 
     y = doc.y + 8;
     doc.fontSize(10).font('Helvetica-Bold').text('ADMISSION REQUIREMENTS:', M, y);
     y = doc.y + 4;
@@ -564,17 +565,25 @@ export const generateAdmissionLetter = async (req, res) => {
       y = doc.y + 1;
     });
 
-    // ── RESUMPTION ──────────────────────────────────────────
+    //  RESUMPTION 
     y = doc.y + 8;
     doc.fontSize(10).font('Helvetica-Bold').text('RESUMPTION DATE:', M, y);
     y = doc.y + 3;
-    doc.fontSize(10).font('Helvetica')
-      .text(
-        `Classes for the ${student.admissionTerm || ''} commence on [RESUMPTION DATE]. Students are expected to report to school by 8:00 AM.`,
-        M, y, { width: CW, align: 'justify' }
-      );
 
-    // ── CLOSING ─────────────────────────────────────────────
+    const formattedResumption = resumptionDate
+      ? new Date(resumptionDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
+      : null;
+
+    doc.fontSize(10).font('Helvetica')
+      .text(`Classes for the ${student.admissionTerm || ''} commence on `, M, y, { continued: true });
+    if (formattedResumption) {
+      doc.font('Helvetica-Bold').text(formattedResumption, { continued: true });
+    } else {
+      doc.font('Helvetica-Bold').text('[RESUMPTION DATE TO BE ANNOUNCED]', { continued: true });
+    }
+    doc.font('Helvetica').text('. Students are expected to report to school by 8:00 AM.', { width: CW, align: 'justify' });
+
+    // CLOSING 
     y = doc.y + 8;
     doc.fontSize(10).font('Helvetica')
       .text(
@@ -582,20 +591,26 @@ export const generateAdmissionLetter = async (req, res) => {
         M, y, { width: CW }
       );
 
-    // ── SIGNATURE ───────────────────────────────────────────
+    // SIGNATURE 
     y = doc.y + 14;
     doc.fontSize(10).font('Helvetica').text('Yours faithfully,', M, y);
-    y = doc.y + 28; // space for signature
+    y = doc.y + 40; // space for handwritten signature
 
-    doc.fontSize(10).font('Helvetica-Bold').text("Principal's Signature: ________________________", M, y);
-    y = doc.y + 6;
-    doc.fontSize(10).font('Helvetica').text('Principal, Raphael\'s Academy School', M, y);
+    // Signature line
+    doc.moveTo(M, y).lineTo(M + 180, y).lineWidth(0.8).strokeColor('#000000').stroke();
+    y += 4;
+    doc.fontSize(10).font('Helvetica-Bold').fillColor('#000').text("Principal's Signature", M, y);
+    y = doc.y + 2;
+    doc.fontSize(9).font('Helvetica').fillColor('#444').text("Raphael's Academy School", M, y);
 
-    // Stamp on right
-    doc.fontSize(9).font('Helvetica-Oblique').fillColor('#888888')
-      .text('[OFFICIAL STAMP]', W - M - 120, y - 20, { width: 120, align: 'center' });
+    // Official stamp box on right
+    const stampX = W - M - 110;
+    const stampY = y - 50;
+    doc.rect(stampX, stampY, 110, 55).lineWidth(0.8).strokeColor('#aaaaaa').stroke();
+    doc.fontSize(8).font('Helvetica-Oblique').fillColor('#aaaaaa')
+      .text('OFFICIAL STAMP', stampX, stampY + 20, { width: 110, align: 'center' });
 
-    // ── FOOTER ──────────────────────────────────────────────
+    // FOOTER 
     const footerY = doc.page.height - 35;
     doc.moveTo(M, footerY - 6).lineTo(W - M, footerY - 6).lineWidth(0.5).strokeColor('#aaaaaa').stroke();
     doc.fontSize(7).font('Helvetica-Oblique').fillColor('#666666')
@@ -611,7 +626,7 @@ export const generateAdmissionLetter = async (req, res) => {
   }
 };
 
-// ==================== Admission Requests ====================
+// Admission Requests
 
 /**
  * Get all admission requests

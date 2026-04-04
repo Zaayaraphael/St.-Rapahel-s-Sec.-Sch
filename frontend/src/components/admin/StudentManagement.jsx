@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import axios from 'axios';
 import { API_ENDPOINTS } from '../../config/api';
 import { getFileUrl } from '../../config/api';
+import CountryStateLGASelector from '../ui/CountryStateLGASelector';
 const StudentManagement = () => {
   const [students, setStudents] = useState([]);
   const [classes, setClasses] = useState([]);
@@ -12,6 +13,7 @@ const StudentManagement = () => {
   const [message, setMessage] = useState('');
   const [credentials, setCredentials] = useState(null);
   const [visiblePasswords, setVisiblePasswords] = useState({});
+  const [geoValue, setGeoValue] = useState({ country: '', state: '', lga: '' });
 
   const togglePassword = (id) => setVisiblePasswords(prev => ({ ...prev, [id]: !prev[id] }));
 
@@ -70,6 +72,11 @@ const StudentManagement = () => {
 
   const handleEdit = (student) => {
     setEditingStudent(student);
+    setGeoValue({
+      country: student?.countryOfOrigin || '',
+      state: student?.stateOfOrigin || '',
+      lga: student?.localGovernment || '',
+    });
     setShowForm(true);
     setCredentials(null);
   };
@@ -92,6 +99,7 @@ const StudentManagement = () => {
     setShowForm(false);
     setEditingStudent(null);
     setCredentials(null);
+    setGeoValue({ country: '', state: '', lga: '' });
   };
 
   return (
@@ -191,24 +199,19 @@ const StudentManagement = () => {
                   className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-md"
                 />
               </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700">Country of Origin</label>
-                <input
-                  type="text"
-                  name="countryOfOrigin"
-                  defaultValue={editingStudent?.countryOfOrigin}
-                  className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-md"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700">State of Origin</label>
-                <input
-                  type="text"
-                  name="stateOfOrigin"
-                  defaultValue={editingStudent?.stateOfOrigin}
-                  className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-md"
-                />
-              </div>
+            </div>
+            {/* Country / State / LGA */}
+            <div className="mt-4">
+              <CountryStateLGASelector
+                value={geoValue}
+                onChange={setGeoValue}
+                namePrefix=""
+              />
+              <input type="hidden" name="countryOfOrigin" value={geoValue.country} />
+              <input type="hidden" name="stateOfOrigin" value={geoValue.state} />
+              <input type="hidden" name="localGovernment" value={geoValue.lga} />
+            </div>
+            <div className="grid grid-cols-2 gap-4 mt-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700">Class *</label>
                 <select

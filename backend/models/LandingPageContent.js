@@ -22,6 +22,14 @@ const landingPageContentSchema = new mongoose.Schema(
       type: [String],
       default: [],
     },
+    jobApplicationOpen: {
+      type: Boolean,
+      default: false,
+    },
+    admissionOpen: {
+      type: Boolean,
+      default: false,
+    },
   },
   {
     timestamps: true,

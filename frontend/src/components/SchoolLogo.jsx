@@ -14,7 +14,7 @@ const sizes = {
 
 const SchoolLogo = ({ size = 'sm', className = '' }) => (
   <img
-    src="/images/school-badge.jpeg"
+    src="/images/schbadge.jfif"
     alt="Raphael's Academy School Badge"
     className={`${sizes[size]} object-contain ${className}`}
     onError={(e) => { e.target.style.display = 'none'; }}
@@ -24,7 +24,7 @@ const SchoolLogo = ({ size = 'sm', className = '' }) => (
 /* LogoBadge — same image, used in Navbar */
 export const LogoBadge = ({ size = 'sm', className = '' }) => (
   <img
-    src="/images/school-badge.jpeg"
+    src="/images/schbadge.jfif"
     alt="Raphael's Academy School Badge"
     className={`${sizes[size]} object-contain ${className}`}
     onError={(e) => { e.target.style.display = 'none'; }}

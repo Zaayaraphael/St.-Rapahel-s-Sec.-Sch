@@ -37,6 +37,10 @@ const jobApplicationSchema = new mongoose.Schema(
       type: String,
       required: [true, 'CV URL is required'],
     },
+    certificateUrl: {
+      type: String,
+      default: null,
+    },
     status: {
       type: String,
       enum: ['Pending', 'Reviewed', 'Shortlisted', 'Rejected'],

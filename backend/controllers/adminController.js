@@ -921,7 +921,8 @@ export const deleteSubject = async (req, res) => {
   }
 };
 
-// ==================== Class Management ====================
+
+// Class Management 
 
 /**
  * Create new class
@@ -1083,7 +1084,7 @@ export const deleteClass = async (req, res) => {
   }
 };
 
-// ==================== Session and Term Management ====================
+// Session and Term Management 
 
 /**
  * Create new session with terms
@@ -1405,7 +1406,7 @@ export const deactivateSession = async (req, res) => {
   }
 };
 
-// ==================== Task Assignment ====================
+// Task Assignment 
 
 /**
  * Assign task to staff member
@@ -1590,7 +1591,7 @@ export const deleteTask = async (req, res) => {
   }
 };
 
-// ==================== Analytics ====================
+//  Analytics 
 
 /**
  * Get system analytics
@@ -1673,7 +1674,7 @@ export const getAnalytics = async (req, res) => {
   }
 };
 
-// ==================== Result Access Control ====================
+// Result Access Control 
 
 /**
  * Update result printing access
@@ -1746,7 +1747,7 @@ export const getResultAccessStatus = async (req, res) => {
   }
 };
 
-// ==================== Contact Messages, Admission Requests, Job Applications ====================
+// Contact Messages, Admission Requests, Job Applications 
 
 /**
  * Get all contact messages

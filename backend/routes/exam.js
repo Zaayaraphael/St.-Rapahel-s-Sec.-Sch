@@ -4,6 +4,7 @@ import {
   uploadScores,
   getScores,
   getStudentAverage,
+  getClassStandings,
   uploadRatings,
   getRatings,
   uploadComments,
@@ -61,6 +62,7 @@ router.get('/scores/:classId/:subjectId/:termId/:sessionId', authorize('Admin', 
 
 // Student average calculation
 router.get('/scores/average/:studentId/:termId/:sessionId', getStudentAverage);
+router.get('/class-standings/:classId/:termId/:sessionId', authorize('Admin', 'Exam_Officer', 'Teacher'), getClassStandings);
 
 // Rating upload and retrieval routes
 router.post('/ratings', authorize('Admin', 'Exam_Officer', 'Teacher'), uploadRatings);

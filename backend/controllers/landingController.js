@@ -32,6 +32,8 @@ export const getSchoolInfo = async (req, res, next) => {
         address: process.env.SCHOOL_ADDRESS || 'Benue State, Nigeria',
         motto: process.env.SCHOOL_MOTTO || 'Excellence in Education',
         schoolHistory: content.schoolHistory,
+        jobApplicationOpen: content.jobApplicationOpen ?? false,
+        admissionOpen: content.admissionOpen ?? false,
       },
     });
   } catch (error) {
@@ -145,12 +147,69 @@ export const submitContactForm = async (req, res, next) => {
 };
 
 /**
+ * @desc    Get portal open/close status (public)
+ * @route   GET /api/landing/portal-status
+ * @access  Public
+ */
+export const getPortalStatus = async (req, res, next) => {
+  try {
+    const content = await LandingPageContent.findOne();
+    res.status(200).json({
+      success: true,
+      data: {
+        jobApplicationOpen: content?.jobApplicationOpen ?? false,
+        admissionOpen: content?.admissionOpen ?? false,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * @desc    Toggle portal settings (admin only)
+ * @route   PUT /api/admin/landing/portal-settings
+ * @access  Admin
+ */
+export const updatePortalSettings = async (req, res, next) => {
+  try {
+    const { jobApplicationOpen, admissionOpen } = req.body;
+    let content = await LandingPageContent.findOne();
+    if (!content) content = await LandingPageContent.create({});
+
+    if (jobApplicationOpen !== undefined) content.jobApplicationOpen = jobApplicationOpen;
+    if (admissionOpen !== undefined) content.admissionOpen = admissionOpen;
+    await content.save();
+
+    res.status(200).json({
+      success: true,
+      message: 'Portal settings updated.',
+      data: {
+        jobApplicationOpen: content.jobApplicationOpen,
+        admissionOpen: content.admissionOpen,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
  * @desc    Submit admission request
  * @route   POST /api/landing/admission-request
  * @access  Public
  */
 export const submitAdmissionRequest = async (req, res, next) => {
   try {
+    // Check if admission portal is open
+    const content = await LandingPageContent.findOne();
+    if (!content?.admissionOpen) {
+      return res.status(403).json({
+        success: false,
+        message: 'Admission applications are currently closed. Please check back later.',
+      });
+    }
+
     const {
       studentName,
       dateOfBirth,
@@ -213,6 +272,15 @@ export const getBackgroundImages = async (req, res, next) => {
  */
 export const submitJobApplication = async (req, res, next) => {
   try {
+    // Check if job application portal is open
+    const content = await LandingPageContent.findOne();
+    if (!content?.jobApplicationOpen) {
+      return res.status(403).json({
+        success: false,
+        message: 'Job applications are currently closed. Please check back later.',
+      });
+    }
+
     const {
       applicantName,
       email,
@@ -223,13 +291,15 @@ export const submitJobApplication = async (req, res, next) => {
     } = req.body;
 
     // Check if CV file was uploaded
-    if (!req.file) {
-      const error = new Error('CV file is required');
-      error.statusCode = 400;
-      throw error;
+    console.log('[Controller Debug] req.files:', JSON.stringify(req.files));
+    const cvFile = req.files?.cv?.[0];
+    if (!cvFile) {
+      return res.status(400).json({ success: false, message: 'CV file is required' });
     }
 
-    const cvUrl = `/uploads/cvs/${req.file.filename}`;
+    const cvUrl = `/uploads/cvs/${cvFile.filename}`;
+    const certificateFile = req.files?.certificate?.[0];
+    const certificateUrl = certificateFile ? `/uploads/cvs/${certificateFile.filename}` : null;
 
     const jobApplication = await JobApplication.create({
       applicantName,
@@ -239,11 +309,12 @@ export const submitJobApplication = async (req, res, next) => {
       positionApplyingFor,
       yearsOfExperience,
       cvUrl,
+      certificateUrl,
     });
 
     res.status(201).json({
       success: true,
-      message: 'Your job application has been submitted successfully.',
+      message: `Thank you for applying for the ${positionApplyingFor} position at Raphael's Academy School. The principal will contact you via email or text message for the next step of the application if your application meets the requirements.`,
       data: {
         _id: jobApplication._id,
         applicantName: jobApplication.applicantName,

@@ -281,16 +281,25 @@ const AttendanceManagement = ({ teacherMode = false, preselectedTask = null }) =
           </div>
           
           <div className="overflow-x-auto">
-            <table className="min-w-full">
-              <thead className="bg-gray-50 border-b border-gray-200">
+            <table className="w-full table-fixed border-collapse">
+              <colgroup>
+                <col className="w-10" />
+                <col className="w-28" />
+                <col />
+                <col className="w-24" />
+                <col className="w-24" />
+                <col className="w-24" />
+                <col className="w-24" />
+              </colgroup>
+              <thead className="bg-gray-50 border-b-2 border-gray-200">
                 <tr>
-                  <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase">S/N</th>
-                  <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Student ID</th>
-                  <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Name</th>
-                  <th className="px-5 py-3 text-center text-xs font-semibold text-gray-500 uppercase">Days Opened</th>
-                  <th className="px-5 py-3 text-center text-xs font-semibold text-gray-500 uppercase">Days Present</th>
-                  <th className="px-5 py-3 text-center text-xs font-semibold text-gray-500 uppercase">Days Absent</th>
-                  <th className="px-5 py-3 text-center text-xs font-semibold text-gray-500 uppercase">Attendance %</th>
+                  <th className="px-3 py-3 text-left text-xs font-semibold text-gray-500 uppercase">#</th>
+                  <th className="px-3 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Student ID</th>
+                  <th className="px-3 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Full Name</th>
+                  <th className="px-3 py-3 text-center text-xs font-semibold text-gray-500 uppercase">Days<br/><span className="font-normal text-gray-400">Opened</span></th>
+                  <th className="px-3 py-3 text-center text-xs font-semibold text-gray-500 uppercase">Days<br/><span className="font-normal text-gray-400">Present</span></th>
+                  <th className="px-3 py-3 text-center text-xs font-semibold text-gray-500 uppercase">Days<br/><span className="font-normal text-gray-400">Absent</span></th>
+                  <th className="px-3 py-3 text-center text-xs font-semibold text-gray-500 uppercase">Attend.<br/><span className="font-normal text-gray-400">%</span></th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
@@ -298,22 +307,22 @@ const AttendanceManagement = ({ teacherMode = false, preselectedTask = null }) =
                   const daysAbsent = calculateDaysAbsent(student._id);
                   const percentage = calculatePercentage(student._id);
                   return (
-                    <tr key={student._id} className="hover:bg-gray-50 transition-colors">
-                      <td className="px-5 py-4 text-sm text-gray-600">{index + 1}</td>
-                      <td className="px-5 py-4 text-sm font-mono text-gray-700">{student.studentId}</td>
-                      <td className="px-5 py-4 text-sm font-medium text-gray-900 whitespace-nowrap">
+                    <tr key={student._id} className="hover:bg-blue-50 transition-colors">
+                      <td className="px-3 py-3.5 text-sm text-gray-500">{index + 1}</td>
+                      <td className="px-3 py-3.5 text-xs font-mono text-gray-700 truncate">{student.studentId}</td>
+                      <td className="px-3 py-3.5 text-sm font-medium text-gray-900 truncate">
                         {student.userId?.firstName || student.firstName} {student.userId?.lastName || student.lastName}
                       </td>
-                      <td className="px-5 py-4 text-center text-sm font-medium text-gray-700">{daysOpened}</td>
-                      <td className="px-5 py-4 text-center">
+                      <td className="px-3 py-3.5 text-center text-sm font-medium text-gray-700">{daysOpened}</td>
+                      <td className="px-3 py-3.5 text-center">
                         <input type="number" min="0" max={daysOpened}
                           value={attendance[student._id]?.daysPresent ?? ''}
                           onChange={(e) => handleDaysPresentChange(student._id, e.target.value)}
-                          className="w-20 px-2 py-1.5 border border-gray-300 rounded-md text-center text-sm focus:ring-2 focus:ring-blue-400 focus:border-transparent" />
+                          className="w-16 px-1 py-1.5 border border-gray-300 rounded text-center text-sm focus:ring-2 focus:ring-blue-400 focus:border-transparent" />
                       </td>
-                      <td className="px-5 py-4 text-center text-sm font-medium text-gray-700">{daysAbsent}</td>
-                      <td className="px-5 py-4 text-center">
-                        <span className={`inline-block px-2.5 py-1 rounded-full text-xs font-semibold ${getAttendanceColor(percentage)}`}>
+                      <td className="px-3 py-3.5 text-center text-sm font-medium text-gray-700">{daysAbsent}</td>
+                      <td className="px-3 py-3.5 text-center">
+                        <span className={`inline-block px-2 py-0.5 rounded-full text-xs font-semibold ${getAttendanceColor(percentage)}`}>
                           {percentage}%
                         </span>
                       </td>

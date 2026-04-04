@@ -17,6 +17,7 @@ const LandingContentManager = () => {
   const [selectedStaffId, setSelectedStaffId] = useState('');
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
+  const [portalSettings, setPortalSettings] = useState({ jobApplicationOpen: false, admissionOpen: false });
 
   const token = localStorage.getItem('token');
   const config = { headers: { Authorization: `Bearer ${token}` } };
@@ -37,6 +38,10 @@ const LandingContentManager = () => {
         graduatedStudentsCount: data.graduatedStudentsCount || 0,
         totalStudentsCount: data.totalStudentsCount || 0,
         totalStaffCount: data.totalStaffCount || 0,
+      });
+      setPortalSettings({
+        jobApplicationOpen: data.jobApplicationOpen ?? false,
+        admissionOpen: data.admissionOpen ?? false,
       });
     } catch (error) {
       console.error('Error fetching content:', error);
@@ -181,9 +186,51 @@ const LandingContentManager = () => {
     }
   };
 
+  const handleTogglePortal = async (field) => {
+    const updated = { ...portalSettings, [field]: !portalSettings[field] };
+    setPortalSettings(updated);
+    try {
+      await axios.put(API_ENDPOINTS.admin.portalSettings, { [field]: updated[field] }, config);
+      showSuccess(`${field === 'jobApplicationOpen' ? 'Job application' : 'Admission'} portal ${updated[field] ? 'opened' : 'closed'}`);
+    } catch (error) {
+      // revert on failure
+      setPortalSettings(portalSettings);
+      showError('Error updating portal settings: ' + (error.response?.data?.message || error.message));
+    }
+  };
+
   return (
     <div className="space-y-8">
       <h2 className="text-2xl font-bold text-gray-900">Landing Page Content Management</h2>
+
+      {/* Portal Open/Close Toggles */}
+      <div className="bg-white p-6 rounded-lg shadow">
+        <h3 className="text-lg font-semibold mb-4">Portal Settings</h3>
+        <div className="space-y-4">
+          {[
+            { field: 'jobApplicationOpen', label: 'Job Applications', desc: 'When ON, applicants can submit job applications from the landing page.' },
+            { field: 'admissionOpen', label: 'Admission Requests', desc: 'When ON, parents can submit admission requests from the landing page.' },
+          ].map(({ field, label, desc }) => (
+            <div key={field} className="flex items-center justify-between p-4 border border-gray-200 rounded-lg">
+              <div>
+                <p className="font-medium text-gray-800">{label}</p>
+                <p className="text-sm text-gray-500">{desc}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => handleTogglePortal(field)}
+                className={`relative inline-flex h-7 w-14 items-center rounded-full transition-colors focus:outline-none ${
+                  portalSettings[field] ? 'bg-green-500' : 'bg-gray-300'
+                }`}
+              >
+                <span className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${
+                  portalSettings[field] ? 'translate-x-8' : 'translate-x-1'
+                }`} />
+              </button>
+            </div>
+          ))}
+        </div>
+      </div>
 
       {message && (
         <div className={`p-4 rounded-md ${message.includes('Error') ? 'bg-red-100 text-red-700' : 'bg-green-100 text-green-700'}`}>

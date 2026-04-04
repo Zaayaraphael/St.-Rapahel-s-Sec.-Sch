@@ -40,6 +40,7 @@ export const API_ENDPOINTS = {
     contact: `${API_BASE_URL}/api/landing/contact`,
     admissionRequest: `${API_BASE_URL}/api/landing/admission-request`,
     jobApplication: `${API_BASE_URL}/api/landing/job-application`,
+    portalStatus: `${API_BASE_URL}/api/landing/portal-status`,
   },
 
   // Admin endpoints
@@ -49,6 +50,7 @@ export const API_ENDPOINTS = {
     history: `${API_BASE_URL}/api/admin/landing/history`,
     statistics: `${API_BASE_URL}/api/admin/landing/statistics`,
     staffProfile: `${API_BASE_URL}/api/admin/landing/staff-profile`,
+    portalSettings: `${API_BASE_URL}/api/admin/landing/portal-settings`,
     
     // Staff management
     staff: `${API_BASE_URL}/api/admin/staff`,
@@ -93,6 +95,8 @@ export const API_ENDPOINTS = {
       `${API_BASE_URL}/api/exam/scores/${classId}/${subjectId}/${termId}/${sessionId}`,
     studentAverage: (studentId, termId, sessionId) => 
       `${API_BASE_URL}/api/exam/scores/average/${studentId}/${termId}/${sessionId}`,
+    classStandings: (classId, termId, sessionId) =>
+      `${API_BASE_URL}/api/exam/class-standings/${classId}/${termId}/${sessionId}`,
     
     // Rating management
     ratings: `${API_BASE_URL}/api/exam/ratings`,

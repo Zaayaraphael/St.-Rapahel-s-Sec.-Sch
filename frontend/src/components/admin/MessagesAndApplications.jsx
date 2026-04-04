@@ -242,12 +242,22 @@ const MessagesAndApplications = () => {
                   </p>
                   {app.cvUrl && (
                     <a
-                      href={app.cvUrl}
+                      href={`${API_BASE_URL}${app.cvUrl}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-blue-600 hover:underline text-sm mt-2 inline-block"
+                      className="text-blue-600 hover:underline text-sm mt-2 inline-block mr-4"
                     >
                       View CV
+                    </a>
+                  )}
+                  {app.certificateUrl && (
+                    <a
+                      href={`${API_BASE_URL}${app.certificateUrl}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-green-600 hover:underline text-sm mt-2 inline-block"
+                    >
+                      View Certificate
                     </a>
                   )}
                 </div>

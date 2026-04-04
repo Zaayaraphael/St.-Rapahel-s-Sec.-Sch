@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import axios from 'axios';
 import { API_ENDPOINTS } from '../config/api';
+import CountryStateLGASelector from './ui/CountryStateLGASelector';
 
 const inp =
   'w-full px-4 py-3.5 border border-gray-300 text-sm bg-white text-gray-800 placeholder:text-gray-500 focus:outline-none focus:border-blue-600 transition-colors';
@@ -24,30 +25,66 @@ const Spinner = () => (
   </svg>
 );
 
+const Err = ({ msg }) => msg ? <p className="mt-1 text-xs text-red-600">{msg}</p> : null;
+
 const JobApplicationModal = ({ isOpen, onClose }) => {
-  const { register, handleSubmit, reset } = useForm();
+  const { register, handleSubmit, reset, setValue, formState: { errors } } = useForm();
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [fileName, setFileName] = useState('');
+  const [certName, setCertName] = useState('');
+  const [geoValue, setGeoValue] = useState({ country: '', state: '', lga: '' });
+  const cvRef = useRef(null);
+  const certRef = useRef(null);
+
+  const handleGeoChange = (val) => {
+    setGeoValue(val);
+    setValue('nationality', val.country);
+    setValue('state', val.state);
+    setValue('localGovernment', val.lga);
+  };
 
   const onSubmit = async (data) => {
+    // Validate CV is selected
+    if (!cvRef.current?.files?.[0]) {
+      setError('Please upload your CV / Resume before submitting.');
+      return;
+    }
     setLoading(true);
     setError('');
     try {
       const fd = new FormData();
+      // Append text fields
       Object.entries(data).forEach(([k, v]) => {
-        if (k === 'cv') { if (v?.[0]) fd.append('cv', v[0]); }
-        else fd.append(k, v);
+        if (!['cv', 'certificate', 'nationality', 'state', 'localGovernment'].includes(k)) {
+          if (v !== undefined && v !== null && v !== '') fd.append(k, v);
+        }
       });
+      // Append geo fields
+      if (geoValue.country) fd.append('nationality', geoValue.country);
+      if (geoValue.state) fd.append('state', geoValue.state);
+      if (geoValue.lga) fd.append('localGovernment', geoValue.lga);
+      // Append files directly from refs
+      fd.append('cv', cvRef.current.files[0]);
+      if (certRef.current?.files?.[0]) fd.append('certificate', certRef.current.files[0]);
       await axios.post(API_ENDPOINTS.landing.jobApplication, fd, {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
       setSuccess(true);
       reset();
       setFileName('');
+      setCertName('');
+      setGeoValue({ country: '', state: '', lga: '' });
+      if (cvRef.current) cvRef.current.value = '';
+      if (certRef.current) certRef.current.value = '';
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to submit application');
+      const data = err.response?.data;
+      if (data?.errors?.length) {
+        setError(data.errors.map(e => e.message).join(' • '));
+      } else {
+        setError(data?.message || 'Failed to submit application');
+      }
     } finally {
       setLoading(false);
     }
@@ -58,6 +95,10 @@ const JobApplicationModal = ({ isOpen, onClose }) => {
     setSuccess(false);
     setError('');
     setFileName('');
+    setCertName('');
+    setGeoValue({ country: '', state: '', lga: '' });
+    if (cvRef.current) cvRef.current.value = '';
+    if (certRef.current) certRef.current.value = '';
     onClose();
   };
 
@@ -92,7 +133,7 @@ const JobApplicationModal = ({ isOpen, onClose }) => {
                   </svg>
                 </div>
                 <h3 className="text-lg font-bold text-gray-900 mb-2">Application Submitted!</h3>
-                <p className="text-gray-500 text-sm mb-8">Thank you. We will review your application and contact you soon.</p>
+                <p className="text-gray-500 text-sm mb-8">Thank you for applying at Raphael's Academy School. The principal will contact you via email or text message for the next step of the application if your application meets the requirements.</p>
                 <button onClick={handleClose}
                   className="px-8 py-2.5 border border-gray-300 text-sm text-gray-700 hover:bg-gray-50 transition-colors">
                   Close
@@ -103,58 +144,94 @@ const JobApplicationModal = ({ isOpen, onClose }) => {
                 {/* Part A */}
                 <Section part="A" title="Personal Information">
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-5">
-                    <input className={inp} placeholder="Applicant Full Name*"
-                      {...register('applicantName', { required: true })} />
-                    <input className={inp} placeholder="Home Address*"
-                      {...register('homeAddress')} />
-                    <input className={inp} placeholder="Position Applied For*"
-                      {...register('positionApplyingFor', { required: true })} />
+                    <div>
+                      <input className={`${inp} ${errors.applicantName ? 'border-red-400' : ''}`} placeholder="Applicant Full Name*"
+                        {...register('applicantName', { required: 'Full name is required' })} />
+                      <Err msg={errors.applicantName?.message} />
+                    </div>
+                    <div>
+                      <input type="email" className={`${inp} ${errors.email ? 'border-red-400' : ''}`} placeholder="Email Address*"
+                        {...register('email', { required: 'Email is required', pattern: { value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/, message: 'Enter a valid email' } })} />
+                      <Err msg={errors.email?.message} />
+                    </div>
+                    <div>
+                      <input className={inp} placeholder="Home Address"
+                        {...register('homeAddress')} />
+                    </div>
 
-                    <input type="number" className={inp} placeholder="Age"
-                      {...register('age')} />
-                    <input type="tel" className={inp} placeholder="Phone Number*"
-                      {...register('phoneNumber', { required: true })} />
-                    <input className={inp} placeholder="What Other Subjects can you teach? (Separate with comma)"
-                      {...register('subjects')} />
+                    <div>
+                      <input className={`${inp} ${errors.positionApplyingFor ? 'border-red-400' : ''}`} placeholder="Position Applied For*"
+                        {...register('positionApplyingFor', { required: 'Position is required' })} />
+                      <Err msg={errors.positionApplyingFor?.message} />
+                    </div>
+                    <div>
+                      <input type="number" className={`${inp} ${errors.yearsOfExperience ? 'border-red-400' : ''}`} placeholder="Years of Experience*" min="0"
+                        {...register('yearsOfExperience', { required: 'Years of experience is required', min: { value: 0, message: 'Cannot be negative' } })} />
+                      <Err msg={errors.yearsOfExperience?.message} />
+                    </div>
+                    <div>
+                      <input type="number" className={inp} placeholder="Age"
+                        {...register('age')} />
+                    </div>
 
-                    <select className={inp} {...register('gender')}>
-                      <option value="">-Select Gender-</option>
-                      <option>Male</option>
-                      <option>Female</option>
-                    </select>
-                    <select className={inp} {...register('maritalStatus')}>
-                      <option value="">-Marital Status-</option>
-                      <option>Single</option>
-                      <option>Married</option>
-                      <option>Divorced</option>
-                      <option>Widowed</option>
-                    </select>
-                    <input className={inp} placeholder="Other Subjects*"
-                      {...register('otherSubjects')} />
+                    <div>
+                      <input type="tel" className={`${inp} ${errors.phoneNumber ? 'border-red-400' : ''}`} placeholder="Phone Number*"
+                        {...register('phoneNumber', { required: 'Phone number is required' })} />
+                      <Err msg={errors.phoneNumber?.message} />
+                    </div>
+                    <div>
+                      <select className={inp} {...register('gender')}>
+                        <option value="">-Select Gender-</option>
+                        <option>Male</option>
+                        <option>Female</option>
+                      </select>
+                    </div>
+                    <div>
+                      <select className={inp} {...register('maritalStatus')}>
+                        <option value="">-Marital Status-</option>
+                        <option>Single</option>
+                        <option>Married</option>
+                        <option>Divorced</option>
+                        <option>Widowed</option>
+                      </select>
+                    </div>
 
-                    <select className={inp} {...register('state')}>
-                      <option value="">-Select State-</option>
-                      {['Abia','Adamawa','Akwa Ibom','Anambra','Bauchi','Bayelsa','Benue','Borno','Cross River',
-                        'Delta','Ebonyi','Edo','Ekiti','Enugu','FCT','Gombe','Imo','Jigawa','Kaduna','Kano',
-                        'Katsina','Kebbi','Kogi','Kwara','Lagos','Nasarawa','Niger','Ogun','Ondo','Osun',
-                        'Oyo','Plateau','Rivers','Sokoto','Taraba','Yobe','Zamfara'].map(s => (
-                        <option key={s}>{s}</option>
-                      ))}
-                    </select>
-                    <select className={inp} {...register('qualification', { required: true })}>
-                      <option value="">-Educational Qualification-</option>
-                      <option>SSCE / WAEC</option>
-                      <option>OND / NCE</option>
-                      <option>HND / B.Sc / B.Ed</option>
-                      <option>M.Sc / M.Ed / MBA</option>
-                      <option>Ph.D</option>
-                    </select>
-                    <input className={inp} placeholder="Extracurricular Activities*"
-                      {...register('extracurricular')} />
+                    <div>
+                      <select className={`${inp} ${errors.qualification ? 'border-red-400' : ''}`} {...register('qualification', { required: 'Qualification is required' })}>
+                        <option value="">-Educational Qualification-</option>
+                        <option>SSCE / WAEC</option>
+                        <option>OND / NCE</option>
+                        <option>HND / B.Sc / B.Ed</option>
+                        <option>M.Sc / M.Ed / MBA</option>
+                        <option>Ph.D</option>
+                      </select>
+                      <Err msg={errors.qualification?.message} />
+                    </div>
+                    <div>
+                      <input className={inp} placeholder="Course of Study (e.g. B.Ed Mathematics)"
+                        {...register('course')} />
+                    </div>
+                    <div>
+                      <input className={inp} placeholder="Subjects Taught (separate with comma)"
+                        {...register('subjects')} />
+                    </div>
 
-                    <select className={inp} {...register('course')}>
-                      <option value="">Course*</option>
-                    </select>
+                    <div>
+                      <input className={inp} placeholder="Extracurricular Activities"
+                        {...register('extracurricular')} />
+                    </div>
+                  </div>
+                  {/* Country / State / LGA */}
+                  <div className="mt-5">
+                    <CountryStateLGASelector
+                      value={geoValue}
+                      onChange={handleGeoChange}
+                      namePrefix=""
+                    />
+                    {/* Register fields so they appear in react-hook-form data */}
+                    <input type="hidden" {...register('nationality')} />
+                    <input type="hidden" {...register('state')} />
+                    <input type="hidden" {...register('localGovernment')} />
                   </div>
                 </Section>
 
@@ -188,17 +265,40 @@ const JobApplicationModal = ({ isOpen, onClose }) => {
 
                 {/* Part D */}
                 <Section part="D" title="Documents">
-                  <label className="flex items-center gap-3 px-4 py-3 border border-gray-300 bg-white cursor-pointer hover:border-blue-400 transition-colors">
-                    <svg className="w-5 h-5 text-gray-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13" />
-                    </svg>
-                    <span className="text-sm text-gray-500 truncate flex-1">
-                      {fileName || 'Upload CV / Resume — PDF, DOC, or DOCX (max 5MB)*'}
-                    </span>
-                    <input type="file" accept=".pdf,.doc,.docx" className="hidden"
-                      {...register('cv', { required: true })}
-                      onChange={(e) => setFileName(e.target.files?.[0]?.name || '')} />
-                  </label>
+                  <div className="space-y-4">
+                    <label className="flex items-center gap-3 px-4 py-3 border border-gray-300 bg-white cursor-pointer hover:border-blue-400 transition-colors">
+                      <svg className="w-5 h-5 text-gray-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13" />
+                      </svg>
+                      <span className="text-sm text-gray-500 truncate flex-1">
+                        {fileName || 'Upload CV / Resume — PDF, DOC, or DOCX (max 5MB)*'}
+                      </span>
+                      <input
+                        type="file"
+                        accept=".pdf,.doc,.docx"
+                        className="hidden"
+                        ref={cvRef}
+                        onChange={(e) => setFileName(e.target.files?.[0]?.name || '')}
+                      />
+                    </label>
+                    <Err msg={errors.cv?.message} />
+
+                    <label className="flex items-center gap-3 px-4 py-3 border border-gray-300 bg-white cursor-pointer hover:border-blue-400 transition-colors">
+                      <svg className="w-5 h-5 text-gray-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                      </svg>
+                      <span className="text-sm text-gray-500 truncate flex-1">
+                        {certName || 'Upload Certificate(s) — PDF only (max 5MB, optional)'}
+                      </span>
+                      <input
+                        type="file"
+                        accept=".pdf"
+                        className="hidden"
+                        ref={certRef}
+                        onChange={(e) => setCertName(e.target.files?.[0]?.name || '')}
+                      />
+                    </label>
+                  </div>
                 </Section>
 
                 {error && (

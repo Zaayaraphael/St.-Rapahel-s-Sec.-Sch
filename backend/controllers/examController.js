@@ -357,6 +357,49 @@ export const getStudentAverage = async (req, res) => {
 };
 
 /**
+ * @desc    Get all students in a class with their term average and position
+ * @route   GET /api/exam/class-standings/:classId/:termId/:sessionId
+ * @access  Private (Exam Officer, Teacher, Admin)
+ */
+export const getClassStandings = async (req, res) => {
+  try {
+    const { classId, termId, sessionId } = req.params;
+
+    const students = await Student.find({ currentClassId: classId })
+      .populate('userId', 'firstName middleName lastName photo')
+      .lean();
+
+    if (!students.length) {
+      return res.status(200).json({ success: true, data: [] });
+    }
+
+    // Compute average for each student
+    const standings = await Promise.all(students.map(async (student) => {
+      const scores = await Score.find({ studentId: student._id, termId, sessionId });
+      const obtained = scores.reduce((s, sc) => s + sc.total, 0);
+      const obtainable = scores.length * 100;
+      const average = obtainable > 0 ? parseFloat(((obtained / obtainable) * 100).toFixed(2)) : 0;
+      return { student, average };
+    }));
+
+    // Sort by average descending to assign positions
+    standings.sort((a, b) => b.average - a.average);
+
+    const result = standings.map((entry, idx) => ({
+      _id: entry.student._id,
+      studentId: entry.student.studentId,
+      userId: entry.student.userId,
+      average: entry.average,
+      position: idx + 1,
+    }));
+
+    res.status(200).json({ success: true, data: result });
+  } catch (error) {
+    res.status(500).json({ success: false, message: 'Error fetching class standings', error: error.message });
+  }
+};
+
+/**
  * @desc    Upload ratings for students in a class/term/session
  * @route   POST /api/exam/ratings
  * @access  Private (Exam Officer, Teacher, Admin)

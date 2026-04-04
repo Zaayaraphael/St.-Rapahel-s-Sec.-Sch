@@ -49,8 +49,8 @@ app.use(helmet({
       defaultSrc: ["'self'"],
       styleSrc: ["'self'", "'unsafe-inline'"],
       scriptSrc: ["'self'"],
-      imgSrc: ["'self'", "data:", "https:"],
-      connectSrc: ["'self'"],
+      imgSrc: ["'self'", "data:", "https:", process.env.CLIENT_URL || 'http://localhost:5173', process.env.SERVER_URL || 'http://localhost:5000'],
+      connectSrc: ["'self'", process.env.CLIENT_URL || 'http://localhost:5173'],
       fontSrc: ["'self'"],
       objectSrc: ["'none'"],
       mediaSrc: ["'self'"],
@@ -58,6 +58,7 @@ app.use(helmet({
     },
   },
   crossOriginEmbedderPolicy: false,
+  crossOriginResourcePolicy: false,
 }));
 
 // Session configuration for CSRF protection
@@ -101,11 +102,18 @@ if (process.env.NODE_ENV === 'development') {
 app.use(securityEventLogger('general'));
 
 // Static files for uploads with security headers
-app.use('/uploads', express.static('uploads', {
-  setHeaders: (res, path) => {
-    // Prevent execution of uploaded files
-    res.setHeader('X-Content-Type-Options', 'nosniff');
-    res.setHeader('Content-Disposition', 'attachment');
+app.use('/uploads', (req, res, next) => {
+  // Allow cross-origin image/file loading from the frontend
+  res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  next();
+}, express.static('uploads', {
+  setHeaders: (res, filePath) => {
+    if (filePath.endsWith('.pdf')) {
+      res.setHeader('Content-Disposition', 'inline');
+    } else {
+      res.setHeader('Content-Disposition', 'attachment');
+    }
   }
 }));
 

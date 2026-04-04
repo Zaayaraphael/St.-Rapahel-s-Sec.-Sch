@@ -3,6 +3,7 @@ import { useForm, Controller } from 'react-hook-form';
 import axios from 'axios';
 import { API_ENDPOINTS } from '../config/api';
 import DatePicker from './ui/DatePicker';
+import CountryStateLGASelector from './ui/CountryStateLGASelector';
 
 const inp =
   'w-full px-4 py-3.5 border border-gray-300 text-sm bg-white text-gray-800 placeholder:text-gray-500 focus:outline-none focus:border-blue-600 transition-colors';
@@ -26,11 +27,19 @@ const Spinner = () => (
 );
 
 const AdmissionRequestModal = ({ isOpen, onClose }) => {
-  const { register, handleSubmit, control, reset } = useForm();
+  const { register, handleSubmit, control, reset, setValue } = useForm();
   const [success, setSuccess] = useState(false);
   const [referenceNumber, setReferenceNumber] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [geoValue, setGeoValue] = useState({ country: '', state: '', lga: '' });
+
+  const handleGeoChange = (val) => {
+    setGeoValue(val);
+    setValue('countryOfOrigin', val.country);
+    setValue('stateOfOrigin', val.state);
+    setValue('localGovernment', val.lga);
+  };
 
   const onSubmit = async (data) => {
     setLoading(true);
@@ -40,6 +49,7 @@ const AdmissionRequestModal = ({ isOpen, onClose }) => {
       setReferenceNumber(response.data.referenceNumber);
       setSuccess(true);
       reset();
+      setGeoValue({ country: '', state: '', lga: '' });
     } catch (err) {
       setError(err.response?.data?.message || 'Failed to submit admission request');
     } finally {
@@ -52,6 +62,7 @@ const AdmissionRequestModal = ({ isOpen, onClose }) => {
     setSuccess(false);
     setError('');
     setReferenceNumber('');
+    setGeoValue({ country: '', state: '', lga: '' });
     onClose();
   };
 
@@ -145,6 +156,17 @@ const AdmissionRequestModal = ({ isOpen, onClose }) => {
                       })} />
                     <input className={inp} placeholder="Home Address"
                       {...register('homeAddress')} />
+                  </div>
+                  {/* Country of Origin / State / LGA */}
+                  <div className="mt-5">
+                    <CountryStateLGASelector
+                      value={geoValue}
+                      onChange={handleGeoChange}
+                      namePrefix=""
+                    />
+                    <input type="hidden" {...register('countryOfOrigin')} />
+                    <input type="hidden" {...register('stateOfOrigin')} />
+                    <input type="hidden" {...register('localGovernment')} />
                   </div>
                 </Section>
 

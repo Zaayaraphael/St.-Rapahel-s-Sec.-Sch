@@ -1,12 +1,14 @@
 import { useState, useEffect } from 'react';
 import axios from 'axios';
 import { API_ENDPOINTS } from '../../config/api';
+import CountryStateLGASelector from '../ui/CountryStateLGASelector';
 
 const StudentAdmission = () => {
   const [classes, setClasses] = useState([]);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
   const [credentials, setCredentials] = useState(null);
+  const [geoValue, setGeoValue] = useState({ country: '', state: '', lga: '' });
 
   const token = localStorage.getItem('token');
   const config = { headers: { Authorization: `Bearer ${token}` } };
@@ -36,6 +38,7 @@ const StudentAdmission = () => {
       setMessage('Student admitted successfully!');
       setCredentials(response.data.data.credentials);
       e.target.reset();
+      setGeoValue({ country: '', state: '', lga: '' });
     } catch (error) {
       setMessage('Error: ' + (error.response?.data?.message || error.message));
     } finally {
@@ -104,8 +107,6 @@ const StudentAdmission = () => {
                 { label: 'Middle Name', name: 'middleName', required: true },
                 { label: 'Last Name', name: 'lastName', required: true },
                 { label: 'Date of Birth', name: 'dateOfBirth', type: 'date' },
-                { label: 'Country of Origin', name: 'countryOfOrigin' },
-                { label: 'State of Origin', name: 'stateOfOrigin' },
               ].map(({ label, name, required, type = 'text' }) => (
                 <div key={name}>
                   <label className="block text-xs font-medium text-gray-600 mb-1 uppercase tracking-wide">
@@ -115,6 +116,19 @@ const StudentAdmission = () => {
                     className="w-full px-3 py-2.5 border border-gray-300 text-sm bg-white text-gray-800 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-blue-400 hover:border-gray-400 transition-colors" />
                 </div>
               ))}
+            </div>
+            {/* Country / State / LGA */}
+            <div className="mt-4">
+              <CountryStateLGASelector
+                value={geoValue}
+                onChange={setGeoValue}
+                namePrefix=""
+              />
+              <input type="hidden" name="countryOfOrigin" value={geoValue.country} />
+              <input type="hidden" name="stateOfOrigin" value={geoValue.state} />
+              <input type="hidden" name="localGovernment" value={geoValue.lga} />
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-5 gap-y-4 mt-4">
               <div>
                 <label className="block text-xs font-medium text-gray-600 mb-1 uppercase tracking-wide">
                   Class to be Admitted<span className="text-red-500 ml-0.5">*</span>

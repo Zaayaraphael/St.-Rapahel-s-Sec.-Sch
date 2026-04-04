@@ -8,6 +8,7 @@ import {
   submitContactForm,
   submitAdmissionRequest,
   submitJobApplication,
+  getPortalStatus,
 } from '../controllers/landingController.js';
 import { body } from 'express-validator';
 import { validate } from '../middleware/validator.js';
@@ -34,16 +35,8 @@ const storage = multer.diskStorage({
 });
 
 const fileFilter = (req, file, cb) => {
-  // Accept only PDF and DOC files
-  const allowedTypes = /pdf|doc|docx/;
-  const extname = allowedTypes.test(path.extname(file.originalname).toLowerCase());
-  const mimetype = allowedTypes.test(file.mimetype);
-
-  if (extname && mimetype) {
-    cb(null, true);
-  } else {
-    cb(new Error('Only PDF and DOC files are allowed for CV upload'));
-  }
+  // Accept all files — controller validates type
+  cb(null, true);
 };
 
 const upload = multer({
@@ -148,6 +141,7 @@ const jobApplicationValidation = [
   body('yearsOfExperience')
     .notEmpty()
     .withMessage('Years of experience is required')
+    .toInt()
     .isInt({ min: 0, max: 50 })
     .withMessage('Years of experience must be a number between 0 and 50'),
 ];
@@ -158,8 +152,22 @@ router.get('/gallery', getGalleryImages);
 router.get('/backgrounds', getBackgroundImages);
 router.get('/staff', getStaffProfiles);
 router.get('/statistics', getStatistics);
+router.get('/portal-status', getPortalStatus);
 router.post('/contact', contactFormValidation, validate, submitContactForm);
 router.post('/admission-request', admissionRequestValidation, validate, submitAdmissionRequest);
-router.post('/job-application', upload.single('cv'), jobApplicationValidation, validate, submitJobApplication);
+router.post('/job-application',
+  (req, res, next) => {
+    upload.fields([{ name: 'cv', maxCount: 1 }, { name: 'certificate', maxCount: 1 }])(req, res, (err) => {
+      if (err) {
+        console.error('[Upload Error]', err.message);
+        return res.status(400).json({ success: false, message: err.message });
+      }
+      console.log('[Upload Debug] req.files:', JSON.stringify(Object.keys(req.files || {})));
+      console.log('[Upload Debug] req.body keys:', Object.keys(req.body || {}));
+      next();
+    });
+  },
+  jobApplicationValidation, validate, submitJobApplication
+);
 
 export default router;

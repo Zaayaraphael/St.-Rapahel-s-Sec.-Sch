@@ -1,6 +1,7 @@
 import express from 'express';
 import { authenticate, authorize } from '../middleware/auth.js';
 import { upload } from '../middleware/upload.js';
+import { updatePortalSettings } from '../controllers/landingController.js';
 import {
   // Landing page content management
   uploadGalleryImage,
@@ -95,6 +96,7 @@ router.use(authorize('Admin'));
 router.post('/landing/gallery', upload.single('image'), uploadGalleryImage);
 router.put('/landing/history', updateSchoolHistory);
 router.put('/landing/statistics', updateStatistics);
+router.put('/landing/portal-settings', updatePortalSettings);
 router.post('/landing/staff-profile', postStaffProfile);
 router.put('/landing/staff-profile/:id', updateStaffProfile);
 router.delete('/landing/staff-profile/:id', removeStaffProfile);

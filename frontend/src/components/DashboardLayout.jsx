@@ -191,7 +191,7 @@ const DashboardLayout = ({ user, role, tabs, activeTab, onTabChange, onLogout, c
         </header>
 
         {/* Page content */}
-        <main className="flex-1 p-5 sm:p-8 lg:p-10 overflow-auto">
+        <main className="flex-1 overflow-auto py-8 px-4 sm:px-8">
 
           {/* Page header: badge + title + welcome */}
           <div className="flex flex-col items-center text-center mb-10 pt-2">
@@ -204,7 +204,7 @@ const DashboardLayout = ({ user, role, tabs, activeTab, onTabChange, onLogout, c
           </div>
 
           {/* Component content */}
-          <div className="max-w-6xl mx-auto space-y-6">
+          <div className="max-w-5xl mx-auto w-full space-y-6">
             {children}
           </div>
         </main>

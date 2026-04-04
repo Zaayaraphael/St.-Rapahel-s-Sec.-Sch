@@ -312,18 +312,29 @@ const ScoreUpload = ({ teacherMode = false, preselectedTask = null }) => {
           </div>
           
           <div className="overflow-x-auto">
-            <table className="min-w-full">
-              <thead className="bg-gray-50 border-b border-gray-200">
+            <table className="w-full table-fixed border-collapse">
+              <colgroup>
+                <col className="w-10" />
+                <col className="w-28" />
+                <col />
+                <col className="w-20" />
+                <col className="w-20" />
+                <col className="w-20" />
+                <col className="w-20" />
+                <col className="w-16" />
+                <col className="w-16" />
+              </colgroup>
+              <thead className="bg-gray-50 border-b-2 border-gray-200">
                 <tr>
-                  <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">S/N</th>
-                  <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Student ID</th>
-                  <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Name</th>
-                  <th className="px-5 py-3 text-center text-xs font-semibold text-gray-500 uppercase tracking-wide">CA1 /10</th>
-                  <th className="px-5 py-3 text-center text-xs font-semibold text-gray-500 uppercase tracking-wide">CA2 /10</th>
-                  <th className="px-5 py-3 text-center text-xs font-semibold text-gray-500 uppercase tracking-wide">CA3 /10</th>
-                  <th className="px-5 py-3 text-center text-xs font-semibold text-gray-500 uppercase tracking-wide">Exam /70</th>
-                  <th className="px-5 py-3 text-center text-xs font-semibold text-gray-500 uppercase tracking-wide">Total</th>
-                  <th className="px-5 py-3 text-center text-xs font-semibold text-gray-500 uppercase tracking-wide">Grade</th>
+                  <th className="px-3 py-3 text-left text-xs font-semibold text-gray-500 uppercase">#</th>
+                  <th className="px-3 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Student ID</th>
+                  <th className="px-3 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Full Name</th>
+                  <th className="px-3 py-3 text-center text-xs font-semibold text-gray-500 uppercase">CA1<br/><span className="font-normal text-gray-400">/10</span></th>
+                  <th className="px-3 py-3 text-center text-xs font-semibold text-gray-500 uppercase">CA2<br/><span className="font-normal text-gray-400">/10</span></th>
+                  <th className="px-3 py-3 text-center text-xs font-semibold text-gray-500 uppercase">CA3<br/><span className="font-normal text-gray-400">/10</span></th>
+                  <th className="px-3 py-3 text-center text-xs font-semibold text-gray-500 uppercase">Exam<br/><span className="font-normal text-gray-400">/70</span></th>
+                  <th className="px-3 py-3 text-center text-xs font-semibold text-gray-500 uppercase">Total</th>
+                  <th className="px-3 py-3 text-center text-xs font-semibold text-gray-500 uppercase">Grade</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
@@ -331,39 +342,39 @@ const ScoreUpload = ({ teacherMode = false, preselectedTask = null }) => {
                   const total = calculateTotal(student._id);
                   const grade = calculateGrade(total);
                   return (
-                    <tr key={student._id} className="hover:bg-gray-50 transition-colors">
-                      <td className="px-5 py-4 text-sm text-gray-600">{index + 1}</td>
-                      <td className="px-5 py-4 text-sm text-gray-700 font-mono">{student.studentId}</td>
-                      <td className="px-5 py-4 text-sm font-medium text-gray-900 whitespace-nowrap">
+                    <tr key={student._id} className="hover:bg-blue-50 transition-colors">
+                      <td className="px-3 py-3.5 text-sm text-gray-500">{index + 1}</td>
+                      <td className="px-3 py-3.5 text-xs font-mono text-gray-700 truncate">{student.studentId}</td>
+                      <td className="px-3 py-3.5 text-sm font-medium text-gray-900 truncate">
                         {student.userId?.firstName || student.firstName} {student.userId?.middleName || ''} {student.userId?.lastName || student.lastName}
                       </td>
-                      <td className="px-5 py-4 text-center">
+                      <td className="px-3 py-3.5 text-center">
                         <input type="number" min="0" max="10"
                           value={scores[student._id]?.ca1 ?? ''}
                           onChange={(e) => handleScoreChange(student._id, 'ca1', e.target.value)}
-                          className="w-16 px-2 py-1.5 border border-gray-300 rounded-md text-center text-sm focus:ring-2 focus:ring-blue-400 focus:border-transparent" />
+                          className="w-14 px-1 py-1.5 border border-gray-300 rounded text-center text-sm focus:ring-2 focus:ring-blue-400 focus:border-transparent" />
                       </td>
-                      <td className="px-5 py-4 text-center">
+                      <td className="px-3 py-3.5 text-center">
                         <input type="number" min="0" max="10"
                           value={scores[student._id]?.ca2 ?? ''}
                           onChange={(e) => handleScoreChange(student._id, 'ca2', e.target.value)}
-                          className="w-16 px-2 py-1.5 border border-gray-300 rounded-md text-center text-sm focus:ring-2 focus:ring-blue-400 focus:border-transparent" />
+                          className="w-14 px-1 py-1.5 border border-gray-300 rounded text-center text-sm focus:ring-2 focus:ring-blue-400 focus:border-transparent" />
                       </td>
-                      <td className="px-5 py-4 text-center">
+                      <td className="px-3 py-3.5 text-center">
                         <input type="number" min="0" max="10"
                           value={scores[student._id]?.ca3 ?? ''}
                           onChange={(e) => handleScoreChange(student._id, 'ca3', e.target.value)}
-                          className="w-16 px-2 py-1.5 border border-gray-300 rounded-md text-center text-sm focus:ring-2 focus:ring-blue-400 focus:border-transparent" />
+                          className="w-14 px-1 py-1.5 border border-gray-300 rounded text-center text-sm focus:ring-2 focus:ring-blue-400 focus:border-transparent" />
                       </td>
-                      <td className="px-5 py-4 text-center">
+                      <td className="px-3 py-3.5 text-center">
                         <input type="number" min="0" max="70"
                           value={scores[student._id]?.exam ?? ''}
                           onChange={(e) => handleScoreChange(student._id, 'exam', e.target.value)}
-                          className="w-16 px-2 py-1.5 border border-gray-300 rounded-md text-center text-sm focus:ring-2 focus:ring-blue-400 focus:border-transparent" />
+                          className="w-14 px-1 py-1.5 border border-gray-300 rounded text-center text-sm focus:ring-2 focus:ring-blue-400 focus:border-transparent" />
                       </td>
-                      <td className="px-5 py-4 text-center text-sm font-bold text-gray-900">{total}</td>
-                      <td className="px-5 py-4 text-center">
-                        <span className={`inline-block px-2 py-0.5 rounded text-sm font-bold ${
+                      <td className="px-3 py-3.5 text-center text-sm font-bold text-gray-900">{total}</td>
+                      <td className="px-3 py-3.5 text-center">
+                        <span className={`inline-block px-2 py-0.5 rounded text-xs font-bold ${
                           total >= 75 ? 'bg-green-100 text-green-700' :
                           total >= 50 ? 'bg-blue-100 text-blue-700' :
                           total >= 40 ? 'bg-yellow-100 text-yellow-700' :

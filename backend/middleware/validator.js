@@ -16,6 +16,8 @@ export const validate = (req, res, next) => {
       method: req.method,
       errors: errors.array(),
     });
+
+    console.error('[Validation Failed]', req.originalUrl, errors.array());
     
     return res.status(400).json({
       success: false,

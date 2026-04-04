@@ -5,6 +5,7 @@ import { API_ENDPOINTS } from '../../config/api';
 const AdmissionLetter = () => {
   const [students, setStudents] = useState([]);
   const [selectedStudent, setSelectedStudent] = useState('');
+  const [resumptionDate, setResumptionDate] = useState('');
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
 
@@ -24,23 +25,19 @@ const AdmissionLetter = () => {
     }
   };
 
+  const buildUrl = (studentId) => {
+    const base = API_ENDPOINTS.admission.letter(studentId);
+    return resumptionDate ? `${base}?resumptionDate=${encodeURIComponent(resumptionDate)}` : base;
+  };
+
   const handleGenerateAndDownloadLetter = async () => {
-    if (!selectedStudent) {
-      setMessage('Please select a student');
-      return;
-    }
+    if (!selectedStudent) { setMessage('Please select a student'); return; }
 
     setLoading(true);
     setMessage('');
 
     try {
-      const response = await axios.get(
-        API_ENDPOINTS.admission.letter(selectedStudent),
-        {
-          ...config,
-          responseType: 'blob', // Important for PDF download
-        }
-      );
+      const response = await axios.get(buildUrl(selectedStudent), { ...config, responseType: 'blob' });
 
       // Create blob link to download
       const url = window.URL.createObjectURL(new Blob([response.data], { type: 'application/pdf' }));
@@ -72,22 +69,13 @@ const AdmissionLetter = () => {
   };
 
   const handleViewLetter = async () => {
-    if (!selectedStudent) {
-      setMessage('Please select a student');
-      return;
-    }
+    if (!selectedStudent) { setMessage('Please select a student'); return; }
 
     setLoading(true);
     setMessage('');
 
     try {
-      const response = await axios.get(
-        API_ENDPOINTS.admission.letter(selectedStudent),
-        {
-          ...config,
-          responseType: 'blob', // Important for PDF viewing
-        }
-      );
+      const response = await axios.get(buildUrl(selectedStudent), { ...config, responseType: 'blob' });
 
       // Create blob URL and open in new tab
       const url = window.URL.createObjectURL(new Blob([response.data], { type: 'application/pdf' }));
@@ -133,6 +121,18 @@ const AdmissionLetter = () => {
                 </option>
               ))}
             </select>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              Resumption Date <span className="text-gray-400 font-normal">(will appear bold in the letter)</span>
+            </label>
+            <input
+              type="date"
+              value={resumptionDate}
+              onChange={(e) => setResumptionDate(e.target.value)}
+              className="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500"
+            />
           </div>
           
           <div className="flex gap-4">

@@ -8,7 +8,7 @@ const SchoolBadge = ({ className = '', size = 'md' }) => {
   return (
     <div className={`flex-shrink-0 ${className}`}>
       <img
-        src="/images/school-badge.jpeg"
+        src="/images/schbadge.jfif"
         alt="Raphael's Academy School Badge"
         className={`${sizeClasses[size]} object-contain`}
         onError={(e) => { e.target.style.display = 'none'; }}

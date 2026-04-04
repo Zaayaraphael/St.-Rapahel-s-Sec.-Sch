@@ -55,16 +55,17 @@ const ForgotPasswordModal = ({ isOpen, onClose }) => {
 
   if (!isOpen) return null;
 
-  const inputCls = `w-full px-4 py-3 border border-gray-300 rounded-lg text-sm bg-white
-    focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all`;
+  const inputCls = `w-full px-4 py-3.5 border border-gray-300 rounded-lg text-sm bg-white
+focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent
+transition-colors placeholder:text-gray-400`;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4"
       style={{ backgroundColor: 'rgba(0,0,0,0.5)' }}>
-      <div className="w-full max-w-md bg-white rounded-2xl shadow-2xl overflow-hidden">
+      <div className="w-full max-w-lg bg-white rounded-2xl shadow-xl overflow-hidden border border-gray-100">
 
         {/* Header */}
-        <div className="bg-blue-600 px-6 py-5 flex items-center justify-between">
+        <div className="bg-gradient-to-r from-blue-600 to-blue-700 px-6 py-5 flex items-center justify-between">
           <div>
             <h2 className="text-lg font-bold text-white">
               {step === 1 ? 'Forgot Password' : 'Enter OTP & New Password'}
@@ -77,7 +78,7 @@ const ForgotPasswordModal = ({ isOpen, onClose }) => {
             className="w-8 h-8 flex items-center justify-center rounded-full text-blue-200 hover:text-white hover:bg-blue-500 transition text-xl">&times;</button>
         </div>
 
-        <div className="px-6 py-6 space-y-4">
+        <div className="px-8 py-8 space-y-5">
           {/* Step indicator */}
           <div className="flex items-center gap-2 mb-2">
             {[1, 2].map((s) => (
@@ -108,10 +109,15 @@ const ForgotPasswordModal = ({ isOpen, onClose }) => {
                   className={inputCls} />
                 <p className="text-xs text-gray-500 mt-1">A 6-digit OTP will be sent to this email address.</p>
               </div>
+              <div className="pt-3">
               <button type="submit" disabled={loading}
-                className="w-full py-3 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 disabled:bg-gray-400 transition-colors flex items-center justify-center gap-2">
+                className="w-full py-3.5 bg-blue-600 text-white font-semibold rounded-lg disabled:bg-gray-400 transition-colors flex items-center justify-center gap-2"
+                style={{ backgroundColor: loading ? undefined : '#2563eb' }}
+                onMouseEnter={e => !loading && (e.currentTarget.style.backgroundColor = '#1d4ed8')}
+                onMouseLeave={e => !loading && (e.currentTarget.style.backgroundColor = '#2563eb')}>
                 {loading ? <><svg className="animate-spin h-4 w-4" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg>Sending OTP...</> : '📧 Send OTP to Email'}
               </button>
+              </div>
               <p className="text-center text-xs text-gray-500">
                 Already have an OTP?{' '}
                 <button type="button" onClick={() => setStep(2)} className="text-blue-600 underline">Enter it here</button>
@@ -146,10 +152,15 @@ const ForgotPasswordModal = ({ isOpen, onClose }) => {
                   <p className="text-xs text-red-500 mt-1">Passwords do not match</p>
                 )}
               </div>
+              <div className="pt-3">
               <button type="submit" disabled={loading}
-                className="w-full py-3 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 disabled:bg-gray-400 transition-colors flex items-center justify-center gap-2">
+                className="w-full py-3.5 bg-blue-600 text-white font-semibold rounded-lg disabled:bg-gray-400 transition-colors flex items-center justify-center gap-2"
+                style={{ backgroundColor: loading ? undefined : '#2563eb' }}
+                onMouseEnter={e => !loading && (e.currentTarget.style.backgroundColor = '#1d4ed8')}
+                onMouseLeave={e => !loading && (e.currentTarget.style.backgroundColor = '#2563eb')}>
                 {loading ? <><svg className="animate-spin h-4 w-4" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg>Resetting...</> : '🔐 Reset Password'}
               </button>
+              </div>
               <button type="button" onClick={() => { setStep(1); setError(''); setMessage(''); }}
                 className="w-full py-2 text-sm text-gray-500 hover:text-gray-700 underline">← Back to email entry</button>
             </form>

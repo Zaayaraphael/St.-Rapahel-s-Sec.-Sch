@@ -99,7 +99,7 @@ const ResultSheetGenerator = () => {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 justify-center">
       <h2 className="text-2xl font-bold text-gray-900">Result Sheet Generator</h2>
 
       {message && (
@@ -189,7 +189,8 @@ const ResultSheetGenerator = () => {
         <button
           onClick={handlePrintResultSheet}
           disabled={loading || !isFormValid()}
-          className="w-full px-6 py-3 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:bg-gray-400 flex items-center justify-center gap-2"
+          className="w-full px-6 py-3 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:bg-gray-400 flex
+           items-center justify-center gap-2"
         >
           {loading ? 'Loading...' : (
             <>

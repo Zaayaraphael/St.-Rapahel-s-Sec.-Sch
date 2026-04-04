@@ -112,13 +112,13 @@ const RatingManagement = ({ teacherMode = false, preselectedTask = null }) => {
   };
 
   const handleRatingChange = (studentId, trait, value) => {
-    const numValue = Math.max(0, Math.min(5, Number(value)));
+    const numValue = Math.max(0, Math.min(5, parseInt(value, 10) || 0));
     setRatings(prev => ({
       ...prev,
       [studentId]: {
-        ...prev[studentId],
-        [trait]: numValue
-      }
+        ...(prev[studentId] || {}),
+        [trait]: numValue,
+      },
     }));
   };
 
@@ -258,30 +258,38 @@ const RatingManagement = ({ teacherMode = false, preselectedTask = null }) => {
           </div>
           
           <div className="overflow-x-auto">
-            <table className="min-w-full">
-              <thead className="bg-gray-50 border-b border-gray-200">
+            <table className="w-full table-fixed border-collapse">
+              <colgroup>
+                <col className="w-40" />
+                {ratingTraits.map((t) => <col key={t.key} className="w-20" />)}
+              </colgroup>
+              <thead className="bg-gray-50 border-b-2 border-gray-200">
                 <tr>
-                  <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase sticky left-0 bg-gray-50 min-w-[160px]">Student</th>
+                  <th className="px-3 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Student</th>
                   {ratingTraits.map((trait) => (
-                    <th key={trait.key} className="px-3 py-3 text-center text-xs font-semibold text-gray-500 uppercase min-w-[80px]">{trait.label}</th>
+                    <th key={trait.key} className="px-2 py-3 text-center text-xs font-semibold text-gray-500 uppercase leading-tight">
+                      {trait.label}
+                    </th>
                   ))}
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
                 {students.map((student) => (
-                  <tr key={student._id} className="hover:bg-gray-50 transition-colors">
-                    <td className="px-5 py-4 sticky left-0 bg-white">
-                      <div className="font-medium text-sm text-gray-900">{student.userId?.firstName || student.firstName} {student.userId?.middleName ? student.userId.middleName + ' ' : ''}{student.userId?.lastName || student.lastName}</div>
+                  <tr key={student._id} className="hover:bg-blue-50 transition-colors">
+                    <td className="px-3 py-3.5">
+                      <div className="font-medium text-sm text-gray-900 truncate">{student.userId?.firstName || student.firstName} {student.userId?.middleName ? student.userId.middleName + ' ' : ''}{student.userId?.lastName || student.lastName}</div>
                       <div className="text-xs text-gray-500 mt-0.5">{student.studentId}</div>
                     </td>
                     {ratingTraits.map((trait) => (
-                      <td key={trait.key} className="px-3 py-4 text-center">
+                      <td key={trait.key} className="px-2 py-3.5 text-center">
                         <select
-                          value={ratings[student._id]?.[trait.key] || 0}
+                          value={ratings[student._id]?.[trait.key] ?? 0}
                           onChange={(e) => handleRatingChange(student._id, trait.key, e.target.value)}
-                          className={`w-16 px-2 py-1.5 border border-gray-300 rounded-md text-center text-sm focus:ring-2 focus:ring-blue-400 ${getRatingColor(ratings[student._id]?.[trait.key] || 0)}`}
+                          className="w-16 px-1 py-1.5 border border-gray-300 rounded text-center text-sm bg-white text-gray-900 focus:ring-2 focus:ring-blue-400 focus:outline-none"
                         >
-                          {[0,1,2,3,4,5].map(v => <option key={v} value={v}>{v}</option>)}
+                          {[0,1,2,3,4,5].map(v => (
+                            <option key={v} value={v}>{v}</option>
+                          ))}
                         </select>
                       </td>
                     ))}
