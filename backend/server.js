@@ -54,7 +54,7 @@ app.use(cors({
 }));
 
 // Handle ALL preflight requests explicitly before any other middleware
-app.options('*', cors());
+app.options('/(.*)', cors());
 
 // Enhanced security middleware
 app.use(helmet({
@@ -183,8 +183,16 @@ const server = app.listen(PORT, () => {
 
 // Handle unhandled promise rejections
 process.on('unhandledRejection', (err) => {
-  console.error(`Unhandled Rejection: ${err.message}`);
+  console.error('Unhandled Rejection:', err.message);
+  console.error(err.stack);
   server.close(() => process.exit(1));
+});
+
+// Handle uncaught exceptions
+process.on('uncaughtException', (err) => {
+  console.error('Uncaught Exception:', err.message);
+  console.error(err.stack);
+  process.exit(1);
 });
 
 export default app;
