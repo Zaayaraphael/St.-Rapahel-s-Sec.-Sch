@@ -30,31 +30,31 @@ app.set('trust proxy', 1);
 // so preflight OPTIONS requests are handled correctly
 app.use(cors({
   origin: (origin, callback) => {
-    // Allow requests with no origin (mobile apps, curl, etc.)
+    // In production, allow all vercel.app origins + configured CLIENT_URL
+    // Allow requests with no origin (mobile apps, curl, Postman, etc.)
     if (!origin) return callback(null, true);
 
-    const allowed = [
-      process.env.CLIENT_URL || 'http://localhost:3000',
-      'http://localhost:3000',
-      'http://localhost:5173',
-    ];
+    // Always allow localhost for development
+    if (origin.includes('localhost')) return callback(null, true);
 
-    // Allow any vercel.app subdomain (covers preview deployments)
-    const isVercel = origin.endsWith('.vercel.app');
+    // Allow any vercel.app subdomain (covers all preview + production deployments)
+    if (origin.endsWith('.vercel.app')) return callback(null, true);
 
-    if (allowed.includes(origin) || isVercel) {
-      callback(null, true);
-    } else {
-      callback(new Error(`CORS: origin ${origin} not allowed`));
-    }
+    // Allow explicitly configured client URL
+    if (process.env.CLIENT_URL && origin === process.env.CLIENT_URL) return callback(null, true);
+
+    // Log and reject unknown origins
+    console.warn(`[CORS] Blocked origin: ${origin}`);
+    callback(new Error(`CORS: origin ${origin} not allowed`));
   },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS', 'PATCH'],
   allowedHeaders: ['Content-Type', 'Authorization'],
+  optionsSuccessStatus: 200,
 }));
 
-// Handle preflight requests explicitly
-app.options('/{*path}', cors());
+// Handle ALL preflight requests explicitly before any other middleware
+app.options('*', cors());
 
 // Enhanced security middleware
 app.use(helmet({

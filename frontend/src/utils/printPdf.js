@@ -1,14 +1,36 @@
 /**
- * Fetches a PDF blob and triggers the browser print dialog in the same tab.
- * Shows the PDF in a full-screen overlay iframe, then calls window.print().
- * A "Print" button in the overlay triggers the actual print dialog.
+ * Fetches a PDF blob and handles printing/viewing.
+ *
+ * Desktop: shows a full-screen overlay with an iframe + Print button.
+ * Mobile:  downloads the file directly so the device's native PDF viewer
+ *          opens it (where the user can print/share from there).
  */
+
+const isMobile = () =>
+  /Android|iPhone|iPad|iPod|Opera Mini|IEMobile|WPDesktop/i.test(navigator.userAgent) ||
+  (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent)); // iPad
+
 export const printPdf = async (fetchFn, filename = 'document.pdf') => {
   const response = await fetchFn();
   const blob = new Blob([response.data], { type: 'application/pdf' });
   const url = URL.createObjectURL(blob);
 
-  // Create overlay
+  // ── Mobile: just trigger a download / open in native viewer ──────────
+  if (isMobile()) {
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    // Revoke after a short delay to allow the download to start
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    return;
+  }
+
+  // ── Desktop: overlay with iframe + Print button ───────────────────────
   const overlay = document.createElement('div');
   overlay.id = '__pdf_print_overlay__';
   overlay.style.cssText = `
@@ -16,7 +38,6 @@ export const printPdf = async (fetchFn, filename = 'document.pdf') => {
     display:flex;flex-direction:column;
   `;
 
-  // Toolbar
   const toolbar = document.createElement('div');
   toolbar.style.cssText = `
     display:flex;align-items:center;gap:12px;padding:8px 16px;
@@ -34,7 +55,6 @@ export const printPdf = async (fetchFn, filename = 'document.pdf') => {
     ">✕ Close</button>
   `;
 
-  // iframe
   const iframe = document.createElement('iframe');
   iframe.src = url;
   iframe.style.cssText = 'flex:1;border:none;width:100%;';
