@@ -1,7 +1,9 @@
 import { useState, useEffect } from 'react';
 import axios from 'axios';
 import { API_ENDPOINTS, getAuthConfig } from '../../config/api';
-import { openOrDownloadPdf } from '../../utils/printPdf'; = () => {
+import { openOrDownloadPdf } from '../../utils/printPdf';
+
+const TimetableViewer = () => {
   const [timetables, setTimetables] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
