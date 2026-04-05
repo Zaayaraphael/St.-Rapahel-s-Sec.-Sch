@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import axios from 'axios';
 import { API_ENDPOINTS } from '../config/api';
 import { LogoBadge } from './SchoolLogo';
@@ -54,27 +54,48 @@ const StaffLoginModal = ({ isOpen, onClose }) => {
     setEmail(''); setPassword(''); setError(''); setShowPassword(false); onClose();
   };
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const originalOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { document.body.style.overflow = originalOverflow || 'unset'; };
+  }, [isOpen]);
+
   if (!isOpen) return null;
 
-  const inputCls = `w-full px-4 py-3.5 border border-gray-300 rounded-lg bg-gray-50 text-sm text-gray-800
+  const inputCls = `w-full px-4 py-3.5 border border-gray-300 rounded-lg bg-gray-50 
+  text-sm text-gray-800
     focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent focus:bg-white
-    disabled:opacity-50 transition-colors placeholder:text-gray-400`;
+    disabled:opacity-50 disabled:bg-gray-100 transition-all placeholder:text-gray-400`;
 
   return (
     <>
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto"
         style={{ backgroundColor: 'rgba(0,0,0,0.6)' }}>
-        <div className="w-full max-w-4xl bg-white rounded-2xl shadow-2xl overflow-hidden flex">
+        <div className="w-full max-w-[95vw] sm:max-w-3xl mx-auto bg-white 
+        
+        rounded-2xl shadow-2xl overflow-hidden flex max-h-[calc(100vh-4rem)]">
 
           {/* Left decorative panel */}
-          <div className="hidden lg:flex w-5/12 flex-col items-center justify-center px-10 py-14 text-center"
+          <div className="hidden lg:flex w-5/12 flex-col items-center
+           justify-center px-10 py-14 text-center"
             style={{ background: 'linear-gradient(145deg, #001f4d 0%, #003080 50%, #0050b3 100%)' }}>
-            <div className="w-28 h-28 rounded-full bg-white/15 border-2 border-white/30 flex items-center justify-center mb-8 shadow-xl overflow-hidden">
-              <LogoBadge size="xl" />
+            <div className="w-28 h-28 rounded-full bg-white/15 border-2
+            
+            border-white/30 flex items-center justify-center 
+            mb-8 shadow-xl overflow-hidden">
+              <LogoBadge size="2xl" />
+
+
             </div>
-            <h2 className="text-2xl font-bold text-white leading-tight mb-3">
+            <h2 className="text-2xl font-bold text-white
+             leading-tight mb-3">
+
+
               Welcome Back to<br />Raphael's Academy
             </h2>
+
+
             <div className="w-10 h-0.5 bg-white/40 mb-4" />
             <p className="text-blue-200 text-sm leading-relaxed">
               Staff Portal — sign in to access<br />your dashboard
@@ -82,28 +103,48 @@ const StaffLoginModal = ({ isOpen, onClose }) => {
           </div>
 
           {/* Right form panel */}
-          <div className="w-full lg:w-7/12 flex flex-col justify-center px-8 sm:px-12 py-12 relative">
+          <div className="w-full lg:w-7/12 flex flex-col justify-center
+           px-12 sm:px-16 lg:px-28 py-14 sm:py-12 relative min-h-[560px]">
             <button onClick={handleClose}
-              className="absolute top-4 right-4 w-8 h-8 flex items-center justify-center rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors text-xl">
+
+
+              className="absolute top-6 right-6 w-8 h-8 flex items-center
+               justify-center rounded-full text-gray-400
+                hover:text-gray-600
+                hover:bg-gray-100 transition-colors text-xl">
               &times;
             </button>
 
             {/* Mobile badge */}
-            <div className="lg:hidden flex justify-center mb-8">
-              <div className="w-20 h-20 rounded-full bg-blue-50 flex items-center justify-center overflow-hidden">
-                <LogoBadge size="lg" />
+            <div className="lg:hidden flex justify-center mb-12">
+              <div className="w-24 h-24 rounded-full
+               bg-blue-50 flex items-center justify-center overflow-hidden">
+                <LogoBadge size="3xl" />
               </div>
             </div>
 
-            <div className="mb-8">
-              <h2 className="text-2xl font-bold text-gray-900">Staff Login</h2>
-              <p className="text-gray-500 text-sm mt-1">Enter your credentials to continue</p>
-              <div className="w-10 h-1 bg-blue-600 mt-3 rounded-full" />
+            {/* Header Section - Centered */}
+            <div className="text-center mb-12">
+              <h2 className="text-4xl sm:text-3xl 
+              font-bold text-gray-900">Staff Login</h2>
+
+
+
+              <p className="text-gray-500 text-sm mt-3"
+              >Enter your credentials to continue</p>
+
+
+              <div className="flex justify-center mt-5">
+                <div className="w-12 h-1 bg-blue-600 rounded-full" />
+              </div>
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-5">
+            {/* Form Container - Centered with max width */}
+            <div className='items-center justify-center flex'>
+
+            <form onSubmit={handleSubmit} className="max-w-sm mx-auto w-full gap-8 flex flex-col">
               <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-2">
+                <label className="block text-sm font-semibold text-gray-800 mb-3.5">
                   Email Address <span className="text-red-500">*</span>
                 </label>
                 <input type="email" value={email} onChange={e => setEmail(e.target.value)}
@@ -112,24 +153,23 @@ const StaffLoginModal = ({ isOpen, onClose }) => {
               </div>
 
               <div>
-                <div className="flex items-center justify-between mb-2">
-                  <label className="text-sm font-semibold text-gray-700">
+                <div className="flex items-center justify-between mb-3.5">
+                  <label className="text-sm font-semibold text-gray-800">
                     Password <span className="text-red-500">*</span>
                   </label>
+                </div>
+                <div className="relative">
+                  <input type={showPassword ? 'text' : 'password'} value={password}
+                    onChange={e => setPassword(e.target.value)}
+                    placeholder="Enter your password" required disabled={loading}
+                    className={inputCls + ' pr-12'} />
                   <button type="button" onClick={() => setShowPassword(!showPassword)} disabled={loading}
-                    className="flex items-center gap-1 text-xs text-blue-600 hover:text-blue-800 transition-colors font-medium">
-                    {showPassword ? <EyeOffIcon /> : <EyeIcon />}
-                    
 
-                    
-                  
-                    
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400
+                     hover:text-gray-600  p-1">
+                    {showPassword ? <EyeOffIcon /> : <EyeIcon />}
                   </button>
                 </div>
-                <input type={showPassword ? 'text' : 'password'} value={password}
-                  onChange={e => setPassword(e.target.value)}
-                  placeholder="Enter your password" required disabled={loading}
-                  className={inputCls} />
               </div>
 
               {error && (
@@ -138,12 +178,11 @@ const StaffLoginModal = ({ isOpen, onClose }) => {
                 </div>
               )}
 
-              {/* Breathing space before button */}
-              <div className="pt-6">
+              {/* Extra breathing space before button */}
+              <div className="mt-12 flex justify-center">
                 <button type="submit" disabled={loading}
-                  className="w-full py-3 bg-blue-600 text-white font-semibold text-base rounded-lg
-                    transition-colors disabled:opacity-50 disabled:cursor-not-allowed
-                    flex items-center justify-center gap-2 hover:bg-blue-700"
+                  className="inline-flex items-center justify-center px-8 py-3 bg-blue-600 text-white font-semibold text-base rounded-lg
+                    min-w-[170px] max-w-[220px] w-auto transition-all disabled:opacity-50 disabled:cursor-not-allowed gap-2 shadow-md hover:shadow-lg"
                   style={{ backgroundColor: loading ? undefined : '#2563eb' }}
                   onMouseEnter={e => !loading && (e.currentTarget.style.backgroundColor = '#1d4ed8')}
                   onMouseLeave={e => !loading && (e.currentTarget.style.backgroundColor = '#2563eb')}>
@@ -156,17 +195,19 @@ const StaffLoginModal = ({ isOpen, onClose }) => {
                 </button>
               </div>
             </form>
+            </div>
 
-            <div className="mt-6 text-center">
+            <div className="mt-10 text-center">
               <button type="button" onClick={() => setShowForgot(true)}
                 className="text-sm text-blue-600 hover:text-blue-800 transition-colors font-medium underline">
                 Forgot your password?
               </button>
             </div>
 
-            <p className="text-center text-xs text-gray-400 mt-3">
+            <p className="text-center text-xs text-gray-400 mt-5">
               Protected by school security protocols
             </p>
+            
           </div>
         </div>
       </div>

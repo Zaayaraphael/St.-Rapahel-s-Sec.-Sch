@@ -7,7 +7,7 @@ import StaffManagement from '../components/admin/StaffManagement';
 import StudentManagement from '../components/admin/StudentManagement';
 import SubjectManagement from '../components/admin/SubjectManagement';
 import ClassManagement from '../components/admin/ClassManagement';
-import SessionManagement from '../components/admin/SessionManagement';
+import SessionTermManagement from '../components/exam/SessionTermManagement';
 import TaskAssignment from '../components/admin/TaskAssignment';
 import Analytics from '../components/admin/Analytics';
 import ResultAccessControl from '../components/admin/ResultAccessControl';
@@ -74,7 +74,7 @@ const AdminDashboard = () => {
       {activeTab === 'students'   && <StudentManagement />}
       {activeTab === 'subjects'   && <SubjectManagement />}
       {activeTab === 'classes'    && <ClassManagement />}
-      {activeTab === 'sessions'   && <SessionManagement />}
+      {activeTab === 'sessions'   && <SessionTermManagement adminOnly={true} />}
       {activeTab === 'tasks'      && <TaskAssignment />}
       {activeTab === 'access'     && <ResultAccessControl />}
       {activeTab === 'messages'   && <MessagesAndApplications />}

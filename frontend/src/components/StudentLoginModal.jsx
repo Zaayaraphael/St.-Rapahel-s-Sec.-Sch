@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import axios from 'axios';
 import { API_ENDPOINTS } from '../config/api';
@@ -43,19 +43,25 @@ const StudentLoginModal = ({ isOpen, onClose }) => {
 
   const handleClose = () => { reset(); setError(''); setShowPassword(false); onClose(); };
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const originalOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { document.body.style.overflow = originalOverflow || 'unset'; };
+  }, [isOpen]);
+
   if (!isOpen) return null;
 
   const inputCls = (hasErr) =>
     `w-full px-4 py-3.5 border rounded-lg bg-gray-50 text-sm text-gray-800
      focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent focus:bg-white
-     disabled:opacity-50 transition-colors placeholder:text-gray-400
-     ${hasErr ? 'border-red-400' : 'border-gray-300'}`;
+     disabled:opacity-50 disabled:bg-gray-100 transition-all placeholder:text-gray-400
+     ${hasErr ? 'border-red-400 bg-red-50' : 'border-gray-300'}`;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4"
-      style={{ backgroundColor: 'rgba(0,0,0,0.6)' }}>
-      <div className="w-full max-w-4xl bg-white rounded-2xl shadow-2xl overflow-hidden flex">
-
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto"
+        style={{ backgroundColor: 'rgba(0,0,0,0.6)' }}>
+        <div className="w-full max-w-[95vw] sm:max-w-3xl mx-auto bg-white rounded-2xl shadow-2xl overflow-hidden flex max-h-[calc(100vh-4rem)]">
         {/* Left decorative panel */}
         <div className="hidden lg:flex w-5/12 flex-col items-center justify-center px-10 py-14 text-center"
           style={{ background: 'linear-gradient(145deg, #064e3b 0%, #065f46 50%, #047857 100%)' }}>
@@ -72,28 +78,33 @@ const StudentLoginModal = ({ isOpen, onClose }) => {
         </div>
 
         {/* Right form panel */}
-        <div className="w-full lg:w-7/12 flex flex-col justify-center px-8 sm:px-12 py-12 relative">
+        <div className="w-full lg:w-7/12 flex flex-col justify-center px-12 sm:px-16 lg:px-28 py-14 sm:py-12 relative min-h-[560px]">
           <button onClick={handleClose}
-            className="absolute top-4 right-4 w-8 h-8 flex items-center justify-center rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors text-xl">
+            className="absolute top-6 right-6 w-8 h-8 flex items-center justify-center rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors text-xl">
             &times;
           </button>
 
           {/* Mobile badge */}
-          <div className="lg:hidden flex justify-center mb-8">
-            <div className="w-16 h-16 rounded-full bg-green-50 flex items-center justify-center">
+          <div className="lg:hidden flex justify-center mb-12">
+            <div className="w-24 h-24 rounded-full bg-green-50 flex items-center justify-center">
               <SchoolBadge size="sm" />
             </div>
           </div>
 
-          <div className="mb-8">
-            <h2 className="text-2xl font-bold text-gray-900">Student Login</h2>
-            <p className="text-gray-500 text-sm mt-1">Enter your credentials to continue</p>
-            <div className="w-10 h-1 bg-green-600 mt-3 rounded-full" />
+          {/* Header Section - Centered */}
+          <div className="text-center mb-12">
+            <h2 className="text-4xl sm:text-3xl font-bold text-gray-900">Student Login</h2>
+            <p className="text-gray-500 text-sm mt-3">Enter your credentials to continue</p>
+            <div className="flex justify-center mt-5">
+              <div className="w-12 h-1 bg-green-600 rounded-full" />
+            </div>
           </div>
 
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+          {/* Form Container - Centered with max width */}
+          <div className='items-center justify-center flex'>
+          <form onSubmit={handleSubmit(onSubmit)} className="max-w-sm mb-2 mx-auto w-full gap-8 flex flex-col">
             <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-2">
+              <label className="block text-sm font-semibold text-gray-800 mb-3.5">
                 Student ID <span className="text-red-500">*</span>
               </label>
               <input
@@ -102,11 +113,11 @@ const StudentLoginModal = ({ isOpen, onClose }) => {
                 disabled={loading}
                 className={inputCls(errors.studentId)}
               />
-              {errors.studentId && <p className="text-xs text-red-500 mt-1">{errors.studentId.message}</p>}
+              {errors.studentId && <p className="text-xs text-red-500 mt-2.5">{errors.studentId.message}</p>}
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-2">
+              <label className="block text-sm font-semibold text-gray-800 mb-3.5">
                 Password <span className="text-red-500">*</span>
               </label>
               <div className="relative">
@@ -122,7 +133,7 @@ const StudentLoginModal = ({ isOpen, onClose }) => {
                   {showPassword ? <EyeOffIcon /> : <EyeIcon />}
                 </button>
               </div>
-              {errors.password && <p className="text-xs text-red-500 mt-1">{errors.password.message}</p>}
+              {errors.password && <p className="text-xs text-red-500 mt-2.5">{errors.password.message}</p>}
             </div>
 
             {error && (
@@ -131,12 +142,11 @@ const StudentLoginModal = ({ isOpen, onClose }) => {
               </div>
             )}
 
-            {/* Good spacing between last field and button */}
-            <div className="pt-4 pb-5">
+            {/* Extra breathing space before button */}
+            <div className="mt-12 flex justify-center">
               <button type="submit" disabled={loading}
-                className="w-full py-3.5 bg-green-600 text-white font-semibold text-base rounded-lg
-                  transition-colors disabled:opacity-50 disabled:cursor-not-allowed
-                  flex items-center justify-center gap-4"
+                className="inline-flex items-center justify-center px-8 py-3 bg-green-600 text-white font-semibold text-base rounded-lg
+                  min-w-[170px] max-w-[220px] w-auto transition-all disabled:opacity-50 disabled:cursor-not-allowed gap-2 shadow-md hover:shadow-lg"
                 style={{ backgroundColor: loading ? undefined : '#16a34a' }}
                 onMouseEnter={e => !loading && (e.currentTarget.style.backgroundColor = '#15803d')}
                 onMouseLeave={e => !loading && (e.currentTarget.style.backgroundColor = '#16a34a')}>
@@ -148,9 +158,9 @@ const StudentLoginModal = ({ isOpen, onClose }) => {
                 ) : 'Sign In'}
               </button>
             </div>
-          </form>
 
-         
+           </form>
+            </div>
         </div>
       </div>
     </div>

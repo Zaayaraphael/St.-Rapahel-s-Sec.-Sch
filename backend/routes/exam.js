@@ -77,17 +77,17 @@ router.post('/attendance', authorize('Admin', 'Exam_Officer', 'Teacher'), upload
 router.get('/attendance/:classId/:termId/:sessionId', authorize('Admin', 'Exam_Officer', 'Teacher', 'Student'), getAttendance);
 
 // Session and term management routes
-router.post('/sessions', authorize('Admin', 'Exam_Officer'), createSession);
+router.post('/sessions', authorize('Admin'), createSession);
 router.get('/sessions', authorize('Admin', 'Exam_Officer', 'Teacher'), getAllSessions);
 router.get('/sessions/:id', authorize('Admin', 'Exam_Officer', 'Teacher'), getSessionById);
-router.put('/sessions/:id', authorize('Admin', 'Exam_Officer'), updateSession);
-router.delete('/sessions/:id', authorize('Admin', 'Exam_Officer'), deleteSession);
-router.put('/sessions/:id/activate', authorize('Admin', 'Exam_Officer'), activateSession);
-router.put('/sessions/:id/deactivate', authorize('Admin', 'Exam_Officer'), deactivateSession);
+router.put('/sessions/:id', authorize('Admin'), updateSession);
+router.delete('/sessions/:id', authorize('Admin'), deleteSession);
+router.put('/sessions/:id/activate', authorize('Admin'), activateSession);
+router.put('/sessions/:id/deactivate', authorize('Admin'), deactivateSession);
 
 // Term management routes
-router.put('/terms/:id', authorize('Admin', 'Exam_Officer'), updateTerm);
-router.delete('/terms/:id', authorize('Admin', 'Exam_Officer'), deleteTerm);
+router.put('/terms/:id', authorize('Admin', 'Exam_Officer', 'Admission_Officer'), updateTerm);
+router.delete('/terms/:id', authorize('Admin', 'Exam_Officer', 'Admission_Officer'), deleteTerm);
 
 // Student promotion route
 router.post('/promote', authorize('Admin', 'Exam_Officer'), promoteStudents);

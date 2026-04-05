@@ -53,7 +53,7 @@ const DashboardLayout = ({ user, role, tabs, activeTab, onTabChange, onLogout, c
       {/* ── Mobile overlay ── */}
       {mobileOpen && (
         <div
-          className="fixed inset-0 bg-black/60 z-40 lg:hidden"
+          className="fixed inset-0 bg-black/60 z-40 md:hidden"
           onClick={() => setMobileOpen(false)}
         />
       )}
@@ -67,11 +67,12 @@ const DashboardLayout = ({ user, role, tabs, activeTab, onTabChange, onLogout, c
           fixed inset-y-0 left-0 z-50
           ${collapsed ? 'w-20' : 'w-72'}
           ${mobileOpen ? 'translate-x-0' : '-translate-x-full'}
-          lg:static lg:translate-x-0
+          md:static md:translate-x-0
         `}
       >
         {/* Logo area */}
-        <div className={`flex items-center gap-3 px-4 py-4 border-b border-white/10 ${collapsed ? 'justify-center px-0' : ''}`}>
+        <div className={`flex items-center gap-3 
+          px-4 py-4 border-b border-white/10 ${collapsed ? 'justify-center px-0' : ''}`}>
           <SchoolBadge size="sm" className="flex-shrink-0" />
           {!collapsed && (
             <div>
@@ -156,7 +157,7 @@ const DashboardLayout = ({ user, role, tabs, activeTab, onTabChange, onLogout, c
           </button>
           <button
             onClick={() => setCollapsed(!collapsed)}
-            className="hidden lg:flex w-full items-center justify-center gap-2 py-2 text-white/40 hover:text-white hover:bg-white/10 rounded-lg transition text-xs"
+            className="hidden md:flex w-full items-center justify-center gap-2 py-2 text-white/40 hover:text-white hover:bg-white/10 rounded-lg transition text-xs"
           >
             <span>{collapsed ? '▶' : '◀'}</span>
             {!collapsed && <span>Collapse</span>}
@@ -173,7 +174,7 @@ const DashboardLayout = ({ user, role, tabs, activeTab, onTabChange, onLogout, c
             {/* Hamburger — mobile only */}
             <button
               onClick={() => setMobileOpen(true)}
-              className="lg:hidden flex flex-col gap-1.5 p-2 rounded-lg text-gray-600 hover:bg-gray-100"
+              className="md:hidden flex flex-col gap-1.5 p-2 rounded-lg text-gray-600 hover:bg-gray-100"
               aria-label="Open menu"
             >
               <span className="block w-6 h-0.5 bg-gray-600 rounded" />
@@ -191,10 +192,10 @@ const DashboardLayout = ({ user, role, tabs, activeTab, onTabChange, onLogout, c
         </header>
 
         {/* Page content */}
-        <main className="flex-1 overflow-auto py-8 px-6 sm:px-8 lg:px-12">
+        <main className="flex-1 overflow-auto py-16 px-6 sm:px-8 md:px-12 lg:px-16 xl:px-24">
 
           {/* Page header: badge + title + welcome */}
-          <div className="flex flex-col items-center text-center mb-10 pt-2">
+          <div className="flex flex-col items-center text-center mb-14 pt-4">
             <SchoolBadge size="md" className="mb-4" />
             <h1 className="text-2xl sm:text-3xl font-bold text-blue-900">{meta.title}</h1>
             {meta.welcome && (
@@ -203,8 +204,8 @@ const DashboardLayout = ({ user, role, tabs, activeTab, onTabChange, onLogout, c
             <div className="w-20 h-1 bg-blue-600 rounded-full mt-4" />
           </div>
 
-          {/* Component content - better centered with more spacing */}
-          <div className="max-w-6xl mx-auto w-full space-y-8">
+          {/* Component content */}
+          <div className="max-w-3xl mx-auto w-full space-y-14">
             {children}
           </div>
         </main>

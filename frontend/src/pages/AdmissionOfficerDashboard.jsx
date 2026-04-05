@@ -8,6 +8,7 @@ import ClassStudentList from '../components/admission/ClassStudentList';
 import GraduatedStudents from '../components/admission/GraduatedStudents';
 import AdmissionLetter from '../components/admission/AdmissionLetter';
 import AdmissionRequests from '../components/admission/AdmissionRequests';
+import SessionTermManagement from '../components/exam/SessionTermManagement';
 import PasswordChange from '../components/teacher/PasswordChange';
 import { API_ENDPOINTS } from '../config/api';
 
@@ -18,6 +19,7 @@ const tabs = [
   { id: 'graduated',   label: 'Graduated Students',   icon: '🎓' },
   { id: 'letter',      label: 'Admission Letter',     icon: '📄' },
   { id: 'requests',    label: 'Admission Requests',   icon: '📥' },
+  { id: 'sessions',    label: 'Sessions & Terms',     icon: '📅' },
   { id: 'password',    label: 'Change Password',      icon: '🔑' },
 ];
 
@@ -68,6 +70,7 @@ const AdmissionOfficerDashboard = () => {
       {activeTab === 'graduated'  && <GraduatedStudents />}
       {activeTab === 'letter'     && <AdmissionLetter />}
       {activeTab === 'requests'   && <AdmissionRequests />}
+      {activeTab === 'sessions'   && <SessionTermManagement adminOnly={false} />}
       {activeTab === 'password'   && <PasswordChange />}
     </DashboardLayout>
   );

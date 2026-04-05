@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import axios from 'axios';
-import { API_ENDPOINTS } from '../../config/api';
+import { API_ENDPOINTS, API_BASE_URL } from '../../config/api';
 
 const SessionManagement = () => {
   const [sessions, setSessions] = useState([]);
@@ -54,7 +54,7 @@ const SessionManagement = () => {
   const handleActivate = async (sessionId, termId = null) => {
     setLoading(true);
     try {
-      await axios.put(`http://localhost:5000/api/admin/sessions/${sessionId}/activate`, 
+      await axios.put(`${API_BASE_URL}/api/admin/sessions/${sessionId}/activate`, 
         { termId }, config);
       setMessage('Session/Term activated successfully');
       fetchSessions();
@@ -68,7 +68,7 @@ const SessionManagement = () => {
   const handleDeactivate = async (sessionId, termId = null) => {
     setLoading(true);
     try {
-      await axios.put(`http://localhost:5000/api/admin/sessions/${sessionId}/deactivate`, 
+      await axios.put(`${API_BASE_URL}/api/admin/sessions/${sessionId}/deactivate`, 
         { termId }, config);
       setMessage('Session/Term deactivated successfully');
       fetchSessions();
@@ -136,10 +136,21 @@ const SessionManagement = () => {
               <label className="block text-xs font-medium text-gray-600 mb-1 uppercase tracking-wide">
                 Session Name<span className="text-red-500 ml-0.5">*</span>
               </label>
-              <input type="text" value={sessionName} onChange={(e) => setSessionName(e.target.value)}
-                required placeholder="e.g., 2025/2026"
-                className="w-full px-3 py-2.5 border border-gray-300 text-sm bg-white text-gray-800 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-blue-400 hover:border-gray-400 transition-colors" />
-              <p className="mt-1.5 text-xs text-gray-500">Format: YYYY/YYYY (e.g., 2025/2026)</p>
+              {editingSession ? (
+                <input type="text" value={sessionName} onChange={(e) => setSessionName(e.target.value)}
+                  required placeholder="e.g., 2025/2026"
+                  className="w-full px-3 py-2.5 border border-gray-300 text-sm bg-white text-gray-800 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-blue-400 hover:border-gray-400 transition-colors" />
+              ) : (
+                <select value={sessionName} onChange={(e) => setSessionName(e.target.value)}
+                  required
+                  className="w-full px-3 py-2.5 border border-gray-300 text-sm bg-white text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-blue-400 hover:border-gray-400 transition-colors">
+                  <option value="" disabled>Select academic session</option>
+                  {Array.from({ length: 8 }, (_, i) => {
+                    const start = new Date().getFullYear() - 1 + i;
+                    return `${start}/${start + 1}`;
+                  }).map(s => <option key={s} value={s}>{s}</option>)}
+                </select>
+              )}
             </div>
             <div className="flex items-center justify-end gap-3 mt-6 pt-5 border-t border-gray-200">
               <button type="button" onClick={handleCancel}

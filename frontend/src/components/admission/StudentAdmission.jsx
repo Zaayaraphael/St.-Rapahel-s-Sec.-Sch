@@ -113,7 +113,7 @@ const StudentAdmission = () => {
                     {label}{required && <span className="text-red-500 ml-0.5">*</span>}
                   </label>
                   <input type={type} name={name} required={required}
-                    className="w-full px-3 py-2.5 border border-gray-300 text-sm bg-white text-gray-800 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-blue-400 hover:border-gray-400 transition-colors" />
+                    className="w-full max-w-sm mx-auto px-3 py-2.5 border border-gray-300 text-sm bg-white text-gray-800 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-blue-400 hover:border-gray-400 transition-colors" />
                 </div>
               ))}
             </div>
@@ -144,7 +144,7 @@ const StudentAdmission = () => {
               <div>
                 <label className="block text-xs font-medium text-gray-600 mb-1 uppercase tracking-wide">Admission Session</label>
                 <input type="text" name="admissionSession" placeholder="e.g., 2025/2026"
-                  className="w-full px-3 py-2.5 border border-gray-300 text-sm bg-white text-gray-800 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-blue-400 hover:border-gray-400 transition-colors" />
+                  className="w-full max-w-sm mx-auto px-3 py-2.5 border border-gray-300 text-sm bg-white text-gray-800 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-blue-400 hover:border-gray-400 transition-colors" />
               </div>
               <div>
                 <label className="block text-xs font-medium text-gray-600 mb-1 uppercase tracking-wide">Admission Term</label>
@@ -169,7 +169,7 @@ const StudentAdmission = () => {
               <div>
                 <label className="block text-xs font-medium text-gray-600 mb-1 uppercase tracking-wide">Parent Phone Number</label>
                 <input type="tel" name="parentPhoneNumber"
-                  className="w-full px-3 py-2.5 border border-gray-300 text-sm bg-white text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-blue-400 hover:border-gray-400 transition-colors" />
+                  className="w-full max-w-sm mx-auto px-3 py-2.5 border border-gray-300 text-sm bg-white text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-blue-400 hover:border-gray-400 transition-colors" />
               </div>
               <div className="sm:col-span-2">
                 <label className="block text-xs font-medium text-gray-600 mb-1 uppercase tracking-wide">Parent Address</label>
@@ -191,7 +191,7 @@ const StudentAdmission = () => {
                   Password<span className="text-red-500 ml-0.5">*</span>
                 </label>
                 <input type="password" name="password" required
-                  className="w-full px-3 py-2.5 border border-gray-300 text-sm bg-white text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-blue-400 hover:border-gray-400 transition-colors" />
+                  className="w-full max-w-sm mx-auto px-3 py-2.5 border border-gray-300 text-sm bg-white text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-blue-400 hover:border-gray-400 transition-colors" />
               </div>
               <div>
                 <label className="block text-xs font-medium text-gray-600 mb-1 uppercase tracking-wide">Student Photo</label>

@@ -2631,17 +2631,6 @@ export const generateYearlyBroadsheet = async (req, res) => {
     const schoolName = "Raphael's Academy School";
     const schoolAddress = 'Benue State, Nigeria';
 
-    // Add watermark (school badge) - semi-transparent text as placeholder
-    doc.save();
-    doc.opacity(0.05);
-    doc.fontSize(80)
-      .fillColor('#000000')
-      .text('SCHOOL\nBADGE', 300, 250, {
-        align: 'center',
-        width: 200,
-      });
-    doc.restore();
-
     // Header - School Name
     doc.fontSize(16)
       .fillColor('#000000')
@@ -2676,7 +2665,6 @@ export const generateYearlyBroadsheet = async (req, res) => {
 
     // Table setup
     const tableTop = 125;
-    const tableLeft = 30;
     const rowHeight = 20;
     
     // Calculate column widths based on number of terms
@@ -2701,6 +2689,9 @@ export const generateYearlyBroadsheet = async (req, res) => {
     const tableWidth = baseColWidths.sn + baseColWidths.idNumber + baseColWidths.names + 
                        (termColWidth * termColumns) + endColWidths.total + 
                        endColWidths.annualAvg + endColWidths.grade + endColWidths.decision;
+
+    // Center the table on the page
+    const tableLeft = Math.max(30, (doc.page.width - tableWidth) / 2);
 
     // Draw table header
     let currentX = tableLeft;
@@ -3065,7 +3056,6 @@ export const generateTermlyBroadsheet = async (req, res) => {
 
     // Table setup
     const tableTop = 80;
-    const tableLeft = 30;
     const rowHeight = 18;
     
     // Calculate column widths
@@ -3087,6 +3077,9 @@ export const generateTermlyBroadsheet = async (req, res) => {
     // Calculate total table width
     const tableWidth = baseColWidths.sn + baseColWidths.idNumber + baseColWidths.names + 
                        (subjectColWidth * subjects.length) + endColWidths.average + endColWidths.grade;
+
+    // Center the table on the page
+    const tableLeft = Math.max(30, (doc.page.width - tableWidth) / 2);
 
     // Draw table header
     let currentX = tableLeft;

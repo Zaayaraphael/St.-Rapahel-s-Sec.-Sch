@@ -16,11 +16,11 @@ import TimetableCreator from '../components/exam/TimetableCreator';
 import SchemeOfWorkCreator from '../components/exam/SchemeOfWorkCreator';
 import ExamTimetableCreator from '../components/exam/ExamTimetableCreator';
 import PasswordChange from '../components/teacher/PasswordChange';
+import ResultAccessControl from '../components/admin/ResultAccessControl';
 import { API_ENDPOINTS } from '../config/api';
 
 const tabs = [
   { id: 'tasks',          label: 'Task Assignment',       icon: '✅' },
-  { id: 'sessions',       label: 'Sessions & Terms',      icon: '📅' },
   { id: 'scores',         label: 'Score Upload',          icon: '📝' },
   { id: 'ratings',        label: 'Ratings',               icon: '⭐' },
   { id: 'comments',       label: 'Teacher Comments',      icon: '💬' },
@@ -29,6 +29,7 @@ const tabs = [
   { id: 'ca-sheet',       label: 'CA Sheet',              icon: '📄' },
   { id: 'result-sheet',   label: 'Result Sheet',          icon: '📃' },
   { id: 'broadsheet',     label: 'Broadsheet',            icon: '📊' },
+  { id: 'access',         label: 'Result Access',         icon: '🔓' },
   { id: 'timetable',      label: 'Timetable',             icon: '🗓️' },
   { id: 'exam-timetable', label: 'Exam Timetable',        icon: '📆' },
   { id: 'scheme',         label: 'Scheme of Work',        icon: '📖' },
@@ -75,7 +76,6 @@ const ExamOfficerDashboard = () => {
   return (
     <DashboardLayout user={user} role="Exam_Officer" tabs={tabs} activeTab={activeTab} onTabChange={setActiveTab} onLogout={handleLogout}>
       {activeTab === 'tasks'          && <TaskAssignment />}
-      {activeTab === 'sessions'       && <SessionTermManagement />}
       {activeTab === 'scores'         && <ScoreUpload />}
       {activeTab === 'ratings'        && <RatingManagement />}
       {activeTab === 'comments'       && <ClassTeacherComments />}
@@ -84,6 +84,7 @@ const ExamOfficerDashboard = () => {
       {activeTab === 'ca-sheet'       && <CASheetGenerator />}
       {activeTab === 'result-sheet'   && <ResultSheetGenerator />}
       {activeTab === 'broadsheet'     && <BroadsheetGenerator />}
+      {activeTab === 'access'         && <ResultAccessControl />}
       {activeTab === 'timetable'      && <TimetableCreator />}
       {activeTab === 'exam-timetable' && <ExamTimetableCreator />}
       {activeTab === 'scheme'         && <SchemeOfWorkCreator />}

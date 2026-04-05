@@ -127,7 +127,7 @@ const StudentManagement = () => {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
-            className="flex-1 px-4 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500"
+            className="flex-1 max-w-sm mx-auto px-4 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500"
           />
           <div className="btn-group">
             <button
@@ -162,7 +162,7 @@ const StudentManagement = () => {
                   name="firstName"
                   defaultValue={editingStudent.userId?.firstName}
                   required
-                  className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-md"
+                  className="mt-1 w-full max-w-sm mx-auto px-3 py-2 border border-gray-300 rounded-md"
                 />
               </div>
               <div>
@@ -171,7 +171,7 @@ const StudentManagement = () => {
                   type="text"
                   name="middleName"
                   defaultValue={editingStudent.userId?.middleName}
-                  className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-md"
+                  className="mt-1 w-full max-w-sm mx-auto px-3 py-2 border border-gray-300 rounded-md"
                 />
               </div>
               <div>
@@ -181,7 +181,7 @@ const StudentManagement = () => {
                   name="lastName"
                   defaultValue={editingStudent.userId?.lastName}
                   required
-                  className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-md"
+                  className="mt-1 w-full max-w-sm mx-auto px-3 py-2 border border-gray-300 rounded-md"
                 />
               </div>
               <div>
@@ -190,7 +190,7 @@ const StudentManagement = () => {
                   type="date"
                   name="dateOfBirth"
                   defaultValue={editingStudent.dateOfBirth?.split('T')[0]}
-                  className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-md"
+                  className="mt-1 w-full max-w-sm mx-auto px-3 py-2 border border-gray-300 rounded-md"
                 />
               </div>
               <div>
@@ -199,7 +199,7 @@ const StudentManagement = () => {
                   type="text"
                   name="countryOfOrigin"
                   defaultValue={editingStudent.countryOfOrigin}
-                  className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-md"
+                  className="mt-1 w-full max-w-sm mx-auto px-3 py-2 border border-gray-300 rounded-md"
                 />
               </div>
               <div>
@@ -208,7 +208,7 @@ const StudentManagement = () => {
                   type="text"
                   name="stateOfOrigin"
                   defaultValue={editingStudent.stateOfOrigin}
-                  className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-md"
+                  className="mt-1 w-full max-w-sm mx-auto px-3 py-2 border border-gray-300 rounded-md"
                 />
               </div>
               <div>
@@ -231,7 +231,7 @@ const StudentManagement = () => {
                   type="tel"
                   name="parentPhoneNumber"
                   defaultValue={editingStudent.parentPhoneNumber}
-                  className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-md"
+                  className="mt-1 w-full max-w-sm mx-auto px-3 py-2 border border-gray-300 rounded-md"
                 />
               </div>
             </div>

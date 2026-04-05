@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import axios from 'axios';
 import { API_ENDPOINTS } from '../../config/api';
+import Button from '../ui/Button';
 
 const TimetableCreator = () => {
   const [sessions, setSessions] = useState([]);
@@ -191,12 +192,9 @@ const TimetableCreator = () => {
     <div className="space-y-6">
       <div className="flex justify-between items-center">
         <h2 className="text-2xl font-bold text-gray-900">Timetable Creator</h2>
-        <button
-          onClick={() => setShowCreateModal(true)}
-          className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700"
-        >
+        <Button size="lg" onClick={() => setShowCreateModal(true)}>
           Create New Timetable
-        </button>
+        </Button>
       </div>
 
       {message && (
@@ -420,20 +418,12 @@ const TimetableCreator = () => {
               </div>
 
               <div className="flex gap-4">
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:bg-gray-400"
-                >
+                <Button size="lg" type="submit" disabled={loading} className="flex-1">
                   {loading ? 'Creating...' : 'Create Timetable'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setShowCreateModal(false)}
-                  className="flex-1 px-4 py-2 bg-gray-300 text-gray-700 rounded-md hover:bg-gray-400"
-                >
+                </Button>
+                <Button variant="outline" size="lg" type="button" onClick={() => setShowCreateModal(false)} className="flex-1">
                   Cancel
-                </button>
+                </Button>
               </div>
             </form>
           </div>

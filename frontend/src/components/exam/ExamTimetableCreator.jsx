@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import axios from 'axios';
 import { API_ENDPOINTS } from '../../config/api';
+import Button from '../ui/Button';
 
 const ExamTimetableCreator = () => {
   const [sessions, setSessions] = useState([]);
@@ -234,10 +235,9 @@ const ExamTimetableCreator = () => {
     <div className="space-y-6">
       <div className="flex justify-between items-center">
         <h2 className="text-2xl font-bold text-gray-900">Exam Timetable Creator</h2>
-        <button onClick={() => { resetForm(); setShowCreateModal(true); }}
-          className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700">
+        <Button size="lg" onClick={() => { resetForm(); setShowCreateModal(true); }}>
           + Create Exam Timetable
-        </button>
+        </Button>
       </div>
 
       {message && (
@@ -360,12 +360,12 @@ const ExamTimetableCreator = () => {
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">Start Date *</label>
                     <input type="date" value={examStartDate} onChange={e => setExamStartDate(e.target.value)} required
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm" />
+                      className="w-full max-w-sm mx-auto px-3 py-2 border border-gray-300 rounded-md text-sm" />
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">End Date *</label>
                     <input type="date" value={examEndDate} onChange={e => setExamEndDate(e.target.value)} required
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm" />
+                      className="w-full max-w-sm mx-auto px-3 py-2 border border-gray-300 rounded-md text-sm" />
                   </div>
                 </div>
               </div>
@@ -390,10 +390,9 @@ const ExamTimetableCreator = () => {
                   <h4 className="text-sm font-semibold text-gray-500 uppercase tracking-wide">
                     4. Exam Schedule ({examDays.length} day{examDays.length !== 1 ? 's' : ''})
                   </h4>
-                  <button type="button" onClick={addExamDay}
-                    className="px-3 py-1.5 bg-green-600 text-white text-sm rounded hover:bg-green-700">
+                  <Button size="md" type="button" onClick={addExamDay}>
                     + Add Exam Day
-                  </button>
+                  </Button>
                 </div>
 
                 {examDays.length === 0 && (
@@ -476,14 +475,12 @@ const ExamTimetableCreator = () => {
 
               {/* Actions */}
               <div className="flex gap-3 pt-2 border-t border-gray-200">
-                <button type="submit" disabled={loading}
-                  className="flex-1 py-2.5 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:bg-gray-400 font-medium">
+                <Button size="lg" type="submit" disabled={loading} className="flex-1">
                   {loading ? 'Creating...' : 'Create Exam Timetable'}
-                </button>
-                <button type="button" onClick={() => { setShowCreateModal(false); resetForm(); }}
-                  className="flex-1 py-2.5 bg-gray-200 text-gray-700 rounded-md hover:bg-gray-300 font-medium">
+                </Button>
+                <Button variant="outline" size="lg" type="button" onClick={() => { setShowCreateModal(false); resetForm(); }} className="flex-1">
                   Cancel
-                </button>
+                </Button>
               </div>
             </form>
           </div>

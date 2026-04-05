@@ -1682,7 +1682,7 @@ export const getAnalytics = async (req, res) => {
  */
 export const updateResultAccess = async (req, res) => {
   try {
-    const { sessionId, termId, resultType, printingEnabled } = req.body;
+    const { sessionId, termId, resultType, printingEnabled, principalName, classTeacherInfo } = req.body;
 
     if (!sessionId || !resultType || printingEnabled === undefined) {
       return res.status(400).json({
@@ -1691,20 +1691,56 @@ export const updateResultAccess = async (req, res) => {
       });
     }
 
+    // Validate that the session exists and is active
+    const session = await Session.findById(sessionId);
+    if (!session) {
+      return res.status(400).json({ success: false, message: 'Session not found.' });
+    }
+
+    // For termly, validate term exists within the session
+    if (resultType === 'Termly' && termId) {
+      const term = await Term.findById(termId);
+      if (!term) {
+        return res.status(400).json({ success: false, message: 'Term not found.' });
+      }
+    }
+
     const query = { sessionId, resultType };
     if (termId) query.termId = termId;
+    else query.termId = null;
 
     let accessControl = await ResultAccessControl.findOne(query);
 
     if (accessControl) {
       accessControl.printingEnabled = printingEnabled;
+      if (principalName !== undefined) accessControl.principalName = principalName;
+      // Handle class teacher name updates
+      if (classTeacherInfo) {
+        const parsed = typeof classTeacherInfo === 'string' ? JSON.parse(classTeacherInfo) : classTeacherInfo;
+        Object.entries(parsed).forEach(([classId, info]) => {
+          const existing = accessControl.classTeacherInfo.get(classId) || {};
+          accessControl.classTeacherInfo.set(classId, { ...existing, ...info });
+        });
+      }
+      if (req.files) {
+        const principalSig = req.files.find(f => f.fieldname === 'principalSignature');
+        if (principalSig) accessControl.principalSignatureUrl = `/uploads/photos/${principalSig.filename}`;
+        req.files.filter(f => f.fieldname.startsWith('teacherSignature_')).forEach(f => {
+          const classId = f.fieldname.replace('teacherSignature_', '');
+          const existing = accessControl.classTeacherInfo.get(classId) || {};
+          accessControl.classTeacherInfo.set(classId, { ...existing, teacherSignatureUrl: `/uploads/photos/${f.filename}` });
+        });
+      }
       await accessControl.save();
     } else {
       accessControl = await ResultAccessControl.create({
         sessionId,
-        termId,
+        termId: termId || null,
         resultType,
         printingEnabled,
+        principalName: principalName || '',
+        principalSignatureUrl: req.files?.find?.(f => f.fieldname === 'principalSignature')
+          ? `/uploads/photos/${req.files.find(f => f.fieldname === 'principalSignature').filename}` : null,
       });
     }
 

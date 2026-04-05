@@ -1,8 +1,45 @@
 import { useState, useEffect } from 'react';
 import axios from 'axios';
-import { API_ENDPOINTS } from '../../config/api';
-import { ResponsiveTable } from '../ui/Table';
-import { Card, CardContent } from '../ui/Card';
+import { API_ENDPOINTS, API_BASE_URL } from '../../config/api';
+import Button from '../ui/Button';
+
+const SectionCard = ({ icon, title, subtitle, children }) => (
+  <div className="w-full bg-white rounded-3xl border border-gray-100 shadow-sm overflow-hidden">
+    <div className="flex flex-col items-center text-center px-6 pt-8 pb-6 border-b border-gray-100 bg-gray-50/60">
+      <span className="text-4xl mb-3 leading-none">{icon}</span>
+      <h3 className="text-lg font-extrabold text-gray-900 tracking-tight">{title}</h3>
+      {subtitle && <p className="text-xs text-gray-500 mt-1.5 max-w-sm leading-relaxed">{subtitle}</p>}
+    </div>
+    <div className="px-6 sm:px-10 py-8 sm:py-10">{children}</div>
+  </div>
+);
+
+const Field = ({ label, required, children }) => (
+  <div className="flex flex-col gap-2">
+    <label className="block text-xs font-bold text-gray-500 uppercase tracking-widest">
+      {label}{required && <span className="text-red-500 ml-1">*</span>}
+    </label>
+    {children}
+  </div>
+);
+
+const Toast = ({ msg, type }) => {
+  if (!msg) return null;
+  const ok = type !== 'error';
+  return (
+    <div className={`flex items-center gap-3 px-5 py-4 rounded-2xl text-sm font-semibold
+      ${ok ? 'bg-green-50 text-green-700 border border-green-200' : 'bg-red-50 text-red-700 border border-red-200'}`}>
+      <span className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-black flex-shrink-0
+        ${ok ? 'bg-green-200 text-green-800' : 'bg-red-200 text-red-800'}`}>{ok ? '✓' : '✕'}</span>
+      {msg}
+    </div>
+  );
+};
+
+const inputCls = `w-full px-4 py-3 text-sm bg-white border border-gray-200 rounded-xl
+  text-gray-800 placeholder:text-gray-400
+  focus:outline-none focus:ring-2 focus:ring-blue-500/25 focus:border-blue-500
+  hover:border-gray-300 transition-all duration-150`;
 
 const ClassManagement = () => {
   const [classes, setClasses] = useState([]);
@@ -34,11 +71,11 @@ const ClassManagement = () => {
 
     try {
       if (editingClass) {
-        await axios.put(`http://localhost:5000/api/admin/classes/${editingClass._id}`, 
+        await axios.put(`${API_BASE_URL}/api/admin/classes/${editingClass._id}`,
           { name: className }, config);
         setMessage('Class updated successfully');
       } else {
-        await axios.post(API_ENDPOINTS.admin.classes, 
+        await axios.post(API_ENDPOINTS.admin.classes,
           { name: className }, config);
         setMessage('Class created successfully');
       }
@@ -63,7 +100,7 @@ const ClassManagement = () => {
     if (!confirm('Are you sure you want to delete this class?')) return;
     setLoading(true);
     try {
-      await axios.delete(`http://localhost:5000/api/admin/classes/${id}`, config);
+      await axios.delete(`${API_BASE_URL}/api/admin/classes/${id}`, config);
       setMessage('Class deleted successfully');
       fetchClasses();
     } catch (error) {
@@ -80,136 +117,69 @@ const ClassManagement = () => {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex justify-between items-center">
-        <h2 className="text-2xl font-bold text-gray-900">Class Management</h2>
-        <button
-          onClick={() => setShowForm(true)}
-          className="btn-primary rounded-lg"
-        >
-          Create New Class
-        </button>
-      </div>
+    <div className="w-full flex flex-col gap-8 pb-16">
+      {message && <Toast msg={message} type={message.includes('Error') ? 'error' : 'success'} />}
 
-      {message && (
-        <div className={`p-4 rounded-md ${message.includes('Error') ? 'bg-red-100 text-red-700' : 'bg-green-100 text-green-700'}`}>
-          {message}
-        </div>
-      )}
-
-      {/* Create/Edit Form */}
-      {showForm && (
-        <div className="bg-white shadow">
-          <div className="bg-blue-700 px-6 py-4">
-            <h3 className="text-base font-bold text-white tracking-wide">
-              {editingClass ? 'Edit Class' : 'Create New Class'}
-            </h3>
+      {/* Form */}
+      <SectionCard icon="🏫" title={editingClass ? 'Edit Class' : 'Create New Class'} subtitle="Add or update a class in the system">
+        <form onSubmit={handleSubmit} className="space-y-6">
+          <Field label="Class Name" required>
+            <input
+              type="text"
+              value={className}
+              onChange={(e) => setClassName(e.target.value)}
+              placeholder="e.g. JSS 1A, SS 2B, Basic 7C"
+              required
+              className={inputCls}
+            />
+          </Field>
+          <div className="flex justify-center gap-3 pt-2">
+            {showForm && (
+              <Button variant="outline" size="md" onClick={handleCancel}>Cancel</Button>
+            )}
+            <Button size="lg" type="submit" disabled={loading}>
+              {loading ? 'Saving...' : editingClass ? 'Update Class' : 'Create Class'}
+            </Button>
           </div>
-          <form onSubmit={handleSubmit} className="px-6 py-6">
-            <div className="max-w-sm">
-              <label className="block text-xs font-medium text-gray-600 mb-1 uppercase tracking-wide">
-                Class Name<span className="text-red-500 ml-0.5">*</span>
-              </label>
-              <input
-                type="text"
-                value={className}
-                onChange={(e) => setClassName(e.target.value)}
-                placeholder="e.g. JSS 1A, SS 2B, Basic 7C"
-                required
-                className="w-full px-3 py-2.5 border border-gray-300 text-sm bg-white text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-blue-400 hover:border-gray-400 transition-colors"
-              />
-            </div>
-            <div className="btn-group justify-end mt-6 pt-5 border-t border-gray-200">
-              <button type="button" onClick={handleCancel}
-                className="btn-outline text-red-600 border-red-400 hover:bg-red-50 rounded-lg">
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                </svg>
-                Cancel
-              </button>
-              <button type="submit" disabled={loading}
-                className="btn-success rounded-lg disabled:opacity-50">
-                {loading ? (
-                  <svg className="animate-spin h-4 w-4" fill="none" viewBox="0 0 24 24">
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-                  </svg>
-                ) : (
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                  </svg>
-                )}
-                {loading ? 'Saving...' : editingClass ? 'Update Class' : 'Create Class'}
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
+        </form>
+      </SectionCard>
 
-      {/* Class List */}
-      <div className="bg-white rounded-lg shadow overflow-hidden">
-        <ResponsiveTable
-          data={classes}
-          columns={[
-            {
-              key: 'name',
-              header: 'Class Name',
-              render: (item) => <span className="font-medium">{item.name}</span>
-            },
-            {
-              key: 'createdAt',
-              header: 'Created At',
-              render: (item) => new Date(item.createdAt).toLocaleDateString()
-            },
-            {
-              key: 'actions',
-              header: 'Actions',
-              render: (item) => (
-                <div className="flex gap-2">
-                  <button
-                    onClick={() => handleEdit(item)}
-                    className="text-blue-600 hover:text-blue-900 text-sm font-medium"
-                  >
-                    Edit
-                  </button>
-                  <button
-                    onClick={() => handleDelete(item._id)}
-                    className="text-red-600 hover:text-red-900 text-sm font-medium"
-                  >
-                    Delete
-                  </button>
-                </div>
-              )
-            }
-          ]}
-          mobileCard={({ data: classItem }) => (
-            <Card>
-              <CardContent className="p-4">
-                <div className="flex justify-between items-start mb-3">
-                  <h3 className="font-medium text-gray-900">{classItem.name}</h3>
-                  <span className="text-xs text-gray-500">
-                    {new Date(classItem.createdAt).toLocaleDateString()}
-                  </span>
-                </div>
-                <div className="flex gap-3">
-                  <button
-                    onClick={() => handleEdit(classItem)}
-                    className="flex-1 px-3 py-2 bg-blue-50 text-blue-700 rounded-md text-sm font-medium hover:bg-blue-100 transition-colors"
-                  >
-                    Edit
-                  </button>
-                  <button
-                    onClick={() => handleDelete(classItem._id)}
-                    className="flex-1 px-3 py-2 bg-red-50 text-red-700 rounded-md text-sm font-medium hover:bg-red-100 transition-colors"
-                  >
-                    Delete
-                  </button>
-                </div>
-              </CardContent>
-            </Card>
-          )}
-        />
-      </div>
+      {/* List */}
+      <SectionCard icon="📋" title="All Classes" subtitle={`${classes.length} class${classes.length !== 1 ? 'es' : ''} registered`}>
+        {classes.length === 0 ? (
+          <div className="text-center py-12">
+            <p className="text-4xl mb-3">🏫</p>
+            <p className="text-sm font-semibold text-gray-500">No classes yet</p>
+            <p className="text-xs text-gray-400 mt-1">Create your first class above</p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto rounded-2xl border border-gray-100">
+            <table className="w-full text-sm">
+              <thead className="bg-gray-50 border-b border-gray-100">
+                <tr>
+                  <th className="px-5 py-4 text-left text-xs font-bold text-gray-500 uppercase tracking-widest">Class Name</th>
+                  <th className="px-5 py-4 text-left text-xs font-bold text-gray-500 uppercase tracking-widest">Created</th>
+                  <th className="px-5 py-4 text-left text-xs font-bold text-gray-500 uppercase tracking-widest">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-50">
+                {classes.map((classItem) => (
+                  <tr key={classItem._id} className="hover:bg-gray-50/60 transition-colors">
+                    <td className="px-5 py-4 text-sm font-semibold text-gray-800">{classItem.name}</td>
+                    <td className="px-5 py-4 text-sm text-gray-500">{new Date(classItem.createdAt).toLocaleDateString()}</td>
+                    <td className="px-5 py-4">
+                      <div className="flex gap-2">
+                        <Button variant="outline" size="md" onClick={() => handleEdit(classItem)}>Edit</Button>
+                        <Button variant="destructive" size="md" onClick={() => handleDelete(classItem._id)}>Delete</Button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </SectionCard>
     </div>
   );
 };

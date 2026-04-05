@@ -89,6 +89,11 @@ router.get('/subjects/:id', allStaff, getSubjectById);
 router.get('/sessions', allStaff, getAllSessions);
 router.get('/sessions/:id', allStaff, getSessionById);
 
+// Result access control — accessible by Admin and Exam Officer
+const adminOrExam = authorize('Admin', 'Exam_Officer');
+router.put('/result-access', adminOrExam, upload.any(), updateResultAccess);
+router.get('/result-access', adminOrExam, getResultAccessStatus);
+
 // All remaining routes require Admin role
 router.use(authorize('Admin'));
 
@@ -140,10 +145,6 @@ router.delete('/tasks/:id', deleteTask);
 
 // Analytics route
 router.get('/analytics', getAnalytics);
-
-// Result access control routes
-router.put('/result-access', updateResultAccess);
-router.get('/result-access', getResultAccessStatus);
 
 // Contact messages, admission requests, job applications
 router.get('/contact-messages', getContactMessages);
