@@ -2,7 +2,6 @@ import User from '../models/User.js';
 import Student from '../models/Student.js';
 import Class from '../models/Class.js';
 import AdmissionRequest from '../models/AdmissionRequest.js';
-import { hashPassword } from '../utils/auth.js';
 import { generateStudentId } from '../utils/studentId.js';
 
 // Student Admission 
@@ -39,18 +38,15 @@ export const admitStudent = async (req, res) => {
     // Generate unique Student ID
     const studentId = await generateStudentId();
 
-    // Hash password
-    const hashedPassword = await hashPassword(password);
-
     // Handle photo upload
     const photo = req.file ? `/uploads/photos/${req.file.filename}` : null;
 
-    // Create user account
+    // Create user account — password hashing handled by User model pre-save hook
     const user = await User.create({
       firstName,
       middleName,
       lastName,
-      password: hashedPassword,
+      password,
       role: 'Student',
       photo,
     });

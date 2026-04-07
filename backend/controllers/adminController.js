@@ -12,7 +12,6 @@ import ResultAccessControl from '../models/ResultAccessControl.js';
 import ContactMessage from '../models/ContactMessage.js';
 import AdmissionRequest from '../models/AdmissionRequest.js';
 import JobApplication from '../models/JobApplication.js';
-import { hashPassword } from '../utils/auth.js';
 import { generateStudentId } from '../utils/studentId.js';
 
 // Landing Page Content Management 
