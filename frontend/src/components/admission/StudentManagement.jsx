@@ -89,7 +89,7 @@ const StudentManagement = () => {
   };
 
   const handleDelete = async (id) => {
-    if (!confirm('Are you sure you want to delete this student?')) return;
+    if (!confirm('Are you sure you want to delete this student? Note: This action cannot be undone.')) return;
     setLoading(true);
 
     try {
@@ -120,34 +120,34 @@ const StudentManagement = () => {
 
       {/* Search Bar */}
       <div className="bg-white p-4 rounded-lg shadow">
-        <div className="flex flex-col sm:flex-row gap-4">
-          <input
-            type="text"
-            placeholder="Search by name or Student ID..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
-            className="flex-1 max-w-sm mx-auto px-4 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500"
-          />
-          <div className="btn-group">
-            <button
-              onClick={handleSearch}
-              className="btn-primary rounded-lg"
-            >
-              Search
-            </button>
-            <button
-              onClick={() => {
-                setSearchQuery('');
-                fetchStudents();
-              }}
-              className="btn-secondary rounded-lg"
-            >
-              Clear
-            </button>
+          <div className="flex flex-col sm:flex-row gap-4 items-center">
+            <input
+              type="text"
+              placeholder="Search by name or Student ID..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
+              className="flex-1 max-w-sm mx-auto px-4 py-2 border border-gray-300 rounded-full focus:ring-blue-500 focus:border-blue-500"
+            />
+            <div className="flex flex-wrap gap-3 justify-center sm:justify-end">
+              <button
+                onClick={handleSearch}
+                className="inline-flex items-center justify-center rounded-full bg-blue-600 px-5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-700 transition"
+              >
+                Search
+              </button>
+              <button
+                onClick={() => {
+                  setSearchQuery('');
+                  fetchStudents();
+                }}
+                className="inline-flex items-center justify-center rounded-full bg-slate-100 px-5 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-200 transition"
+              >
+                Clear
+              </button>
+            </div>
           </div>
         </div>
-      </div>
 
       {/* Edit Form */}
       {showEditForm && editingStudent && (
@@ -253,18 +253,18 @@ const StudentManagement = () => {
                 className="mt-1 w-full"
               />
             </div>
-            <div className="btn-group">
+            <div className="flex flex-wrap gap-3">
               <button
                 type="submit"
                 disabled={loading}
-                className="btn-primary rounded-lg disabled:opacity-50"
+                className="inline-flex items-center justify-center rounded-full bg-blue-600 px-5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-700 transition disabled:opacity-50"
               >
                 Update Student
               </button>
               <button
                 type="button"
                 onClick={handleCancel}
-                className="btn-secondary rounded-lg"
+                className="inline-flex items-center justify-center rounded-full bg-slate-100 px-5 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-200 transition"
               >
                 Cancel
               </button>
@@ -325,7 +325,7 @@ const StudentManagement = () => {
               header: 'Password',
               render: (student) => (
                 <div className="flex items-center gap-2">
-                  <span className="font-mono text-sm text-gray-800 min-w-[80px]">
+                  <span className="font-mono text-sm text-gray-800 min-w-20">
                     {visiblePasswords[student._id] ? (student.plainPassword || '—') : '••••••••'}
                   </span>
                   {student.plainPassword && (
@@ -366,10 +366,10 @@ const StudentManagement = () => {
                     <img
                       src={getFileUrl(student.userId.photo)}
                       alt={student.userId?.firstName}
-                      className="w-12 h-12 rounded-full object-cover flex-shrink-0"
+                      className="w-12 h-12 rounded-full object-cover shrink-0"
                     />
                   ) : (
-                    <div className="w-12 h-12 rounded-full bg-gray-200 flex items-center justify-center flex-shrink-0">
+                    <div className="w-12 h-12 rounded-full bg-gray-200 flex items-center justify-center shrink-0">
                       <span className="text-sm text-gray-500">
                         {student.userId?.firstName?.[0]}{student.userId?.lastName?.[0]}
                       </span>

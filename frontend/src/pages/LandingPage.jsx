@@ -195,7 +195,7 @@ const LandingPage = () => {
             <div className="lg:col-span-1">
               <h3 className="text-white font-bold text-lg mb-3">Raphael's Academy</h3>
               <p className="text-sm text-gray-400 leading-relaxed mb-4">
-                School<br />Benue State, Nigeria
+                School<br />Plateau State, Nigeria
               </p>
               <p className="text-xs text-blue-400 italic">Excellence in Education</p>
             </div>
@@ -230,15 +230,15 @@ const LandingPage = () => {
               <ul className="space-y-3 text-sm">
                 <li className="flex items-start gap-2">
                   <span className="mt-0.5">📍</span>
-                  <span>Benue State, Nigeria</span>
+                  <span>Plateau State, Nigeria</span>
                 </li>
                 <li className="flex items-start gap-2">
                   <span>📞</span>
-                  <span>+234 XXX XXX XXXX</span>
+                  <span>+234 810 701 6650</span>
                 </li>
                 <li className="flex items-start gap-2">
                   <span>✉️</span>
-                  <span>info@stpatricks.edu.ng</span>
+                  <span>raphaelzaaya1@gmail.com</span>
                 </li>
                 <li className="flex items-start gap-2 pt-2 border-t border-gray-800">
                   <span>🕐</span>

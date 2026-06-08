@@ -61,8 +61,8 @@ const DashboardLayout = ({ user, role, tabs, activeTab, onTabChange, onLogout, c
       {/* ── SIDEBAR ── */}
       <aside
         className={`
-          flex-shrink-0 flex flex-col
-          bg-gradient-to-b from-blue-800 to-blue-950
+          shrink-0 flex flex-col
+          bg-linear-to-b from-blue-800 to-blue-950
           shadow-2xl transition-all duration-300
           fixed inset-y-0 left-0 z-50
           ${collapsed ? 'w-20' : 'w-72'}
@@ -73,7 +73,7 @@ const DashboardLayout = ({ user, role, tabs, activeTab, onTabChange, onLogout, c
         {/* Logo area */}
         <div className={`flex items-center gap-3 
           px-4 py-4 border-b border-white/10 ${collapsed ? 'justify-center px-0' : ''}`}>
-          <SchoolBadge size="sm" className="flex-shrink-0" />
+          <SchoolBadge size="sm" className="shrink-0" />
           {!collapsed && (
             <div>
               <p className="text-white font-bold text-sm leading-tight tracking-wide uppercase">Raphael's Academy</p>
@@ -87,9 +87,9 @@ const DashboardLayout = ({ user, role, tabs, activeTab, onTabChange, onLogout, c
           <div className="px-4 py-4 border-b border-white/10">
             <div className="flex items-center gap-3">
               {user?.photo ? (
-                <img src={getFileUrl(user.photo)} alt="" className="w-12 h-12 rounded-full object-cover ring-2 ring-white/30 flex-shrink-0" />
+                <img src={getFileUrl(user.photo)} alt="" className="w-12 h-12 rounded-full object-cover ring-2 ring-white/30 shrink-0" />
               ) : (
-                <div className="w-12 h-12 rounded-full bg-white/20 flex items-center justify-center flex-shrink-0 ring-2 ring-white/30">
+                <div className="w-12 h-12 rounded-full bg-white/20 flex items-center justify-center shrink-0 ring-2 ring-white/30">
                   <span className="text-white text-lg font-bold">
                     {user?.firstName?.[0]}{user?.lastName?.[0]}
                   </span>
@@ -134,12 +134,12 @@ const DashboardLayout = ({ user, role, tabs, activeTab, onTabChange, onLogout, c
                 }
               `}
             >
-              <span className="text-xl flex-shrink-0 leading-none w-6 text-center">{tab.icon}</span>
+              <span className="text-xl shrink-0 leading-none w-6 text-center">{tab.icon}</span>
               {!collapsed && (
                 <span className="text-sm font-medium truncate flex-1 text-left">{tab.label}</span>
               )}
               {!collapsed && activeTab === tab.id && (
-                <span className="w-1.5 h-1.5 rounded-full bg-white flex-shrink-0" />
+                <span className="w-1.5 h-1.5 rounded-full bg-white shrink-0" />
               )}
             </button>
           ))}
@@ -199,13 +199,13 @@ const DashboardLayout = ({ user, role, tabs, activeTab, onTabChange, onLogout, c
             <SchoolBadge size="md" className="mb-4" />
             <h1 className="text-2xl sm:text-3xl font-bold text-blue-900">{meta.title}</h1>
             {meta.welcome && (
-              <p className="text-sm sm:text-base text-gray-500 mt-2 max-w-xl">{meta.welcome}</p>
+              <p className="text-sm sm:text-base text-gray-500 mt-2 max-w-2xl">{meta.welcome}</p>
             )}
             <div className="w-20 h-1 bg-blue-600 rounded-full mt-4" />
           </div>
 
           {/* Component content */}
-          <div className="max-w-3xl mx-auto w-full space-y-14">
+          <div className="max-w-7xl mx-auto w-full space-y-14">
             {children}
           </div>
         </main>

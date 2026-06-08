@@ -31,6 +31,7 @@ const ClassStudentList = () => {
     if (!classId) {
       setStudents([]);
       setClassInfo(null);
+      setSelectedClass('');
       return;
     }
 
@@ -39,10 +40,7 @@ const ClassStudentList = () => {
     setMessage('');
 
     try {
-      const response = await axios.get(
-        API_ENDPOINTS.admission.studentsByClass(classId),
-        config
-      );
+      const response = await axios.get(API_ENDPOINTS.admission.studentsByClass(classId), config);
       setStudents(response.data.data);
       setClassInfo(response.data.class);
     } catch (error) {
@@ -57,33 +55,26 @@ const ClassStudentList = () => {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex justify-between items-center">
-        <h2 className="text-2xl font-bold text-gray-900">Class Student List</h2>
+    <div className="space-y-8">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h2 className="text-3xl font-bold text-gray-900">Class Student List</h2>
+          <p className="max-w-2xl text-sm text-gray-600">Select a class to display its students and optionally print the list.</p>
+        </div>
         {students.length > 0 && (
-          <button
-            onClick={handlePrint}
-            className="px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 transition print:hidden"
-          >
+          <button onClick={handlePrint} className="rounded-3xl bg-emerald-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-emerald-700 print:hidden">
             Print List
           </button>
         )}
       </div>
 
       {message && (
-        <div className="p-4 rounded-md bg-red-100 text-red-700 print:hidden">
-          {message}
-        </div>
+        <div className="rounded-3xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 print:hidden">{message}</div>
       )}
 
-      {/* Class Filter */}
-      <div className="bg-white p-4 rounded-lg shadow print:hidden">
-        <label className="block text-sm font-medium text-gray-700 mb-2">Select Class</label>
-        <select
-          value={selectedClass}
-          onChange={(e) => handleClassSelect(e.target.value)}
-          className="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500"
-        >
+      <div className="rounded-3xl border border-gray-200 bg-white shadow-sm p-5 print:hidden">
+        <label className="block text-sm font-semibold text-gray-700 mb-3">Select Class</label>
+        <select value={selectedClass} onChange={(e) => handleClassSelect(e.target.value)} className="w-full rounded-3xl border border-gray-200 bg-white px-4 py-3 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 transition">
           <option value="">-- Select a Class --</option>
           {classes.map((c) => (
             <option key={c._id} value={c._id}>{c.name}</option>
@@ -91,52 +82,45 @@ const ClassStudentList = () => {
         </select>
       </div>
 
-      {/* Loading State */}
       {loading && (
-        <div className="text-center py-8">
+        <div className="text-center py-10">
           <div className="text-lg text-gray-600">Loading students...</div>
         </div>
       )}
 
-      {/* Student List */}
       {!loading && students.length > 0 && (
-        <div className="bg-white rounded-lg shadow overflow-hidden">
-          <div className="px-6 py-4 border-b border-gray-200">
-            <h3 className="text-lg font-semibold">
-              {classInfo?.name} - {students.length} Student{students.length !== 1 ? 's' : ''}
-            </h3>
+        <div className="rounded-3xl border border-gray-200 bg-white shadow-sm overflow-hidden">
+          <div className="px-6 py-5 border-b border-gray-100">
+            <h3 className="text-xl font-semibold text-gray-900">{classInfo?.name} — {students.length} Student{students.length !== 1 ? 's' : ''}</h3>
           </div>
           <div className="overflow-x-auto">
             <table className="min-w-full divide-y divide-gray-200">
               <thead className="bg-gray-50">
                 <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">S/N</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Photo</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Student ID</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Name</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Parent Phone</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Parent Address</th>
+                  <th className="px-6 py-3 text-left text-xs font-semibold uppercase text-gray-500">S/N</th>
+                  <th className="px-6 py-3 text-left text-xs font-semibold uppercase text-gray-500">Photo</th>
+                  <th className="px-6 py-3 text-left text-xs font-semibold uppercase text-gray-500">Student ID</th>
+                  <th className="px-6 py-3 text-left text-xs font-semibold uppercase text-gray-500">Name</th>
+                  <th className="px-6 py-3 text-left text-xs font-semibold uppercase text-gray-500">Parent Phone</th>
+                  <th className="px-6 py-3 text-left text-xs font-semibold uppercase text-gray-500">Parent Address</th>
                 </tr>
               </thead>
               <tbody className="bg-white divide-y divide-gray-200">
                 {students.map((student, index) => (
-                  <tr key={student._id}>
-                    <td className="px-6 py-4 whitespace-nowrap">{index + 1}</td>
+                  <tr key={student._id} className="hover:bg-slate-50 transition-colors">
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">{index + 1}</td>
                     <td className="px-6 py-4 whitespace-nowrap">
-                      {student.userId?.photo && (
-                        <img
-                          src={getFileUrl(student.userId.photo)}
-                          alt={student.userId?.firstName}
-                          className="w-10 h-10 rounded-full object-cover"
-                        />
+                      {student.userId?.photo ? (
+                        <img src={getFileUrl(student.userId.photo)} alt={student.userId?.firstName} className="h-10 w-10 rounded-full object-cover" />
+                      ) : (
+                        <div className="h-10 w-10 rounded-full bg-gray-200 flex items-center justify-center text-sm text-gray-500">?
+                        </div>
                       )}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap">{student.studentId}</td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      {student.userId?.firstName} {student.userId?.middleName} {student.userId?.lastName}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">{student.parentPhoneNumber}</td>
-                    <td className="px-6 py-4">{student.parentAddress}</td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-800">{student.studentId}</td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-800">{student.userId?.firstName} {student.userId?.middleName} {student.userId?.lastName}</td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-800">{student.parentPhoneNumber}</td>
+                    <td className="px-6 py-4 text-sm text-gray-800">{student.parentAddress}</td>
                   </tr>
                 ))}
               </tbody>
@@ -145,16 +129,14 @@ const ClassStudentList = () => {
         </div>
       )}
 
-      {/* Empty State */}
       {!loading && selectedClass && students.length === 0 && (
-        <div className="bg-white rounded-lg shadow p-8 text-center">
+        <div className="rounded-3xl border border-gray-200 bg-white shadow-sm p-10 text-center">
           <p className="text-gray-600">No students found in this class.</p>
         </div>
       )}
 
-      {/* Initial State */}
       {!loading && !selectedClass && (
-        <div className="bg-white rounded-lg shadow p-8 text-center">
+        <div className="rounded-3xl border border-gray-200 bg-white shadow-sm p-10 text-center">
           <p className="text-gray-600">Please select a class to view students.</p>
         </div>
       )}

@@ -42,7 +42,7 @@ studentSchema.statics.generateStudentId = async function (year) {
     serialNumber = lastSerial + 1;
   }
 
-  return `AAA/${currentYear}/${serialNumber.toString().padStart(3, '0')}`;
+  return `AAA/${currentYear}/${serialNumber.toString().padStart(4, '0')}`;
 };
 
 const Student = mongoose.model('Student', studentSchema);

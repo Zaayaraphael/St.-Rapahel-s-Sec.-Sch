@@ -29,11 +29,7 @@ const AdmissionRequests = () => {
 
   const handleStatusUpdate = async (requestId, newStatus) => {
     try {
-      await axios.put(
-        `${API_ENDPOINTS.admission.requests}/${requestId}`,
-        { status: newStatus },
-        config
-      );
+      await axios.put(`${API_ENDPOINTS.admission.requests}/${requestId}`, { status: newStatus }, config);
       setMessage(`Request ${newStatus.toLowerCase()} successfully`);
       fetchRequests();
     } catch (error) {
@@ -41,131 +37,128 @@ const AdmissionRequests = () => {
     }
   };
 
-  const filteredRequests = requests.filter(req => {
+  const filteredRequests = requests.filter((req) => {
     if (filter === 'all') return true;
     return req.status === filter;
   });
 
   if (loading) {
     return (
-      <div className="text-center py-8">
+      <div className="text-center py-12">
         <div className="text-lg text-gray-600">Loading admission requests...</div>
       </div>
     );
   }
 
   return (
-    <div className="space-y-6">
-      <h2 className="text-2xl font-bold text-gray-900">Admission Requests</h2>
+    <div className="space-y-8">
+      <div className="space-y-3">
+        <h2 className="text-3xl font-bold text-gray-900">Admission Requests</h2>
+        <p className="max-w-2xl text-sm text-gray-600">Review incoming admission requests with clear status badges and fast approval actions.</p>
+      </div>
 
       {message && (
-        <div className={`p-4 rounded-md ${message.includes('Error') ? 'bg-red-100 text-red-700' : 'bg-green-100 text-green-700'}`}>
+        <div className={`rounded-3xl p-4 ${message.includes('Error') ? 'bg-red-50 border-red-200 text-red-700' : 'bg-emerald-50 border-emerald-200 text-emerald-700'}`}>
           {message}
         </div>
       )}
 
-      {/* Filter */}
-      <div className="bg-white p-4 rounded-lg shadow">
-        <label className="block text-sm font-medium text-gray-700 mb-2">Filter by Status</label>
-        <select
-          value={filter}
-          onChange={(e) => setFilter(e.target.value)}
-          className="w-full md:w-64 px-4 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500"
-        >
-          <option value="all">All Requests</option>
-          <option value="Pending">Pending</option>
-          <option value="Approved">Approved</option>
-          <option value="Rejected">Rejected</option>
-        </select>
+      <div className="rounded-3xl border border-gray-200 bg-white shadow-sm p-5">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="text-sm font-semibold text-gray-700">Filter by status</p>
+            <p className="text-sm text-gray-500 mt-1">Show only pending, approved or rejected requests.</p>
+          </div>
+          <select
+            value={filter}
+            onChange={(e) => setFilter(e.target.value)}
+            className="w-full sm:w-56 px-4 py-3 border border-gray-200 rounded-3xl bg-white text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 transition"
+          >
+            <option value="all">All Requests</option>
+            <option value="Pending">Pending</option>
+            <option value="Approved">Approved</option>
+            <option value="Rejected">Rejected</option>
+          </select>
+        </div>
       </div>
 
-      {/* Requests List */}
       {filteredRequests.length > 0 ? (
         <div className="space-y-4">
           {filteredRequests.map((request) => (
-            <div key={request._id} className="bg-white p-6 rounded-lg shadow">
-              <div className="flex justify-between items-start mb-4">
-                <div>
-                  <h3 className="text-lg font-semibold text-gray-900">{request.studentName}</h3>
-                  <p className="text-sm text-gray-600">
-                    Reference: {request.referenceNumber}
-                  </p>
+            <div key={request._id} className="rounded-3xl border border-gray-200 bg-white shadow-sm p-6">
+              <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+                <div className="space-y-2">
+                  <h3 className="text-xl font-semibold text-gray-900">{request.studentName}</h3>
+                  <p className="text-sm text-gray-500">Reference: {request.referenceNumber}</p>
                 </div>
-                <span className={`px-3 py-1 rounded-full text-sm font-medium ${
-                  request.status === 'Pending' ? 'bg-yellow-100 text-yellow-800' :
-                  request.status === 'Approved' ? 'bg-green-100 text-green-800' :
-                  'bg-red-100 text-red-800'
+                <span className={`inline-flex items-center rounded-full px-3 py-1 text-sm font-semibold ${
+                  request.status === 'Pending'
+                    ? 'bg-yellow-100 text-yellow-800'
+                    : request.status === 'Approved'
+                    ? 'bg-emerald-100 text-emerald-800'
+                    : 'bg-red-100 text-red-800'
                 }`}>
                   {request.status}
                 </span>
               </div>
 
-              <div className="grid grid-cols-2 gap-4 mb-4">
+              <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                <div className="rounded-3xl bg-slate-50 p-4">
+                  <p className="text-xs uppercase tracking-[0.2em] text-gray-500">Date of Birth</p>
+                  <p className="mt-2 font-semibold text-gray-900">{new Date(request.dateOfBirth).toLocaleDateString('en-GB')}</p>
+                </div>
+                <div className="rounded-3xl bg-slate-50 p-4">
+                  <p className="text-xs uppercase tracking-[0.2em] text-gray-500">Class Applying For</p>
+                  <p className="mt-2 font-semibold text-gray-900">{request.classApplyingFor}</p>
+                </div>
+                <div className="rounded-3xl bg-slate-50 p-4">
+                  <p className="text-xs uppercase tracking-[0.2em] text-gray-500">Parent Contact</p>
+                  <p className="mt-2 font-semibold text-gray-900">{request.parentName}</p>
+                  <p className="text-sm text-gray-600 mt-1">{request.parentPhone}</p>
+                </div>
+              </div>
+
+              <div className="mt-6 grid gap-4 sm:grid-cols-2">
+                <div className="rounded-3xl bg-slate-50 p-4">
+                  <p className="text-xs uppercase tracking-[0.2em] text-gray-500">Parent Email</p>
+                  <p className="mt-2 font-semibold text-gray-900">{request.parentEmail}</p>
+                </div>
+                <div className="rounded-3xl bg-slate-50 p-4">
+                  <p className="text-xs uppercase tracking-[0.2em] text-gray-500">Previous School</p>
+                  <p className="mt-2 font-semibold text-gray-900">{request.previousSchool || 'N/A'}</p>
+                </div>
+              </div>
+
+              <div className="mt-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-t border-gray-100 pt-4">
                 <div>
-                  <p className="text-sm text-gray-600">Date of Birth</p>
-                  <p className="font-medium">
-                    {new Date(request.dateOfBirth).toLocaleDateString('en-GB')}
+                  <p className="text-xs uppercase tracking-[0.2em] text-gray-500">Submitted On</p>
+                  <p className="mt-2 font-semibold text-gray-900">
+                    {new Date(request.createdAt).toLocaleDateString('en-GB', {
+                      day: 'numeric',
+                      month: 'long',
+                      year: 'numeric',
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    })}
                   </p>
                 </div>
-                <div>
-                  <p className="text-sm text-gray-600">Class Applying For</p>
-                  <p className="font-medium">{request.classApplyingFor}</p>
-                </div>
-                <div>
-                  <p className="text-sm text-gray-600">Parent Name</p>
-                  <p className="font-medium">{request.parentName}</p>
-                </div>
-                <div>
-                  <p className="text-sm text-gray-600">Parent Phone</p>
-                  <p className="font-medium">{request.parentPhone}</p>
-                </div>
-                <div>
-                  <p className="text-sm text-gray-600">Parent Email</p>
-                  <p className="font-medium">{request.parentEmail}</p>
-                </div>
-                <div>
-                  <p className="text-sm text-gray-600">Previous School</p>
-                  <p className="font-medium">{request.previousSchool || 'N/A'}</p>
-                </div>
+                {request.status === 'Pending' && (
+                  <div className="flex flex-col gap-3 sm:flex-row">
+                    <button onClick={() => handleStatusUpdate(request._id, 'Approved')} className="rounded-full bg-emerald-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-emerald-700">
+                      Approve
+                    </button>
+                    <button onClick={() => handleStatusUpdate(request._id, 'Rejected')} className="rounded-full bg-red-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-red-700">
+                      Reject
+                    </button>
+                  </div>
+                )}
               </div>
-
-              <div className="mb-4">
-                <p className="text-sm text-gray-600">Submitted On</p>
-                <p className="font-medium">
-                  {new Date(request.createdAt).toLocaleDateString('en-GB', {
-                    day: 'numeric',
-                    month: 'long',
-                    year: 'numeric',
-                    hour: '2-digit',
-                    minute: '2-digit'
-                  })}
-                </p>
-              </div>
-
-              {request.status === 'Pending' && (
-                <div className="flex gap-4 pt-4 border-t border-gray-200">
-                  <button
-                    onClick={() => handleStatusUpdate(request._id, 'Approved')}
-                    className="px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 transition"
-                  >
-                    Approve
-                  </button>
-                  <button
-                    onClick={() => handleStatusUpdate(request._id, 'Rejected')}
-                    className="px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700 transition"
-                  >
-                    Reject
-                  </button>
-                </div>
-              )}
             </div>
           ))}
         </div>
       ) : (
-        <div className="bg-white rounded-lg shadow p-8 text-center">
-          <p className="text-gray-600">
-            {filter === 'all' ? 'No admission requests found.' : `No ${filter.toLowerCase()} requests found.`}
-          </p>
+        <div className="rounded-3xl border border-gray-200 bg-white shadow-sm p-12 text-center">
+          <p className="text-gray-600">{filter === 'all' ? 'No admission requests found.' : `No ${filter.toLowerCase()} requests found.`}</p>
         </div>
       )}
     </div>

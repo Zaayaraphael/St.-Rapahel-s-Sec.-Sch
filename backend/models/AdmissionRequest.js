@@ -56,7 +56,7 @@ admissionRequestSchema.pre('save', async function () {
   if (!this.referenceNumber) {
     const year = new Date().getFullYear();
     const count = await mongoose.model('AdmissionRequest').countDocuments();
-    this.referenceNumber = `SPAS/${year}/${(count + 1).toString().padStart(4, '0')}`;
+    this.referenceNumber = `AAA/${year}/${(count + 1).toString().padStart(4, '0')}`;
   }
 });
 

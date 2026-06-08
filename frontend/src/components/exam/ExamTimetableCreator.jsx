@@ -29,7 +29,7 @@ const ExamTimetableCreator = () => {
   const [formSession, setFormSession]                 = useState('');
   const [formTerm, setFormTerm]                       = useState('');
   const [formClass, setFormClass]                     = useState('');
-  const [examStartDate, setExamStartDate]             = useState('');
+  const [examStartDate, setExamStartDate]  = useState('');
   const [examEndDate, setExamEndDate]                 = useState('');
   const [instructions, setInstructions]               = useState('');
   const [includeInstructions, setIncludeInstructions] = useState(false);

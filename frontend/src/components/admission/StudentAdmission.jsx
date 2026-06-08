@@ -46,172 +46,162 @@ const StudentAdmission = () => {
     }
   };
 
+  const inputClass = 'w-full rounded-3xl border border-gray-200 bg-white px-4 py-3 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 transition';
+
   return (
-    <div className="space-y-6">
-      <h2 className="text-2xl font-bold text-gray-900">Student Admission</h2>
+    <div className="space-y-8">
+      <div className="space-y-3">
+        <h2 className="text-3xl font-bold text-gray-900">Student Admission</h2>
+        <p className="max-w-2xl text-sm text-gray-600">Use this form to admit new students quickly with a modern, uncluttered layout.</p>
+      </div>
 
       {message && (
-        <div className={`p-4 rounded-md ${message.includes('Error') ? 'bg-red-100 text-red-700' : 'bg-green-100 text-green-700'}`}>
+        <div className={`rounded-3xl p-4 ${message.includes('Error') ? 'bg-red-50 border-red-200 text-red-700' : 'bg-emerald-50 border-emerald-200 text-emerald-700'}`}>
           {message}
         </div>
       )}
 
-      {/* Credentials Display — prominent popup after successful registration */}
       {credentials && (
-        <div className="bg-green-50 border-2 border-green-400 p-6 rounded-xl shadow-lg">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="w-10 h-10 bg-green-500 rounded-full flex items-center justify-center flex-shrink-0">
-              <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-              </svg>
+        <div className="rounded-3xl border border-emerald-200 bg-emerald-50 shadow-sm p-6">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-3">
+              <div className="h-12 w-12 rounded-full bg-emerald-600 text-white flex items-center justify-center font-bold">✓</div>
+              <div>
+                <h3 className="text-lg font-semibold text-emerald-900">Student admitted successfully!</h3>
+                <p className="text-sm text-emerald-800">Copy the login details now; they will not be shown again.</p>
+              </div>
             </div>
-            <h3 className="text-lg font-bold text-green-900">Student Admitted Successfully!</h3>
+            <button onClick={() => setCredentials(null)} className="text-sm font-semibold text-emerald-700 hover:text-emerald-900">Dismiss</button>
           </div>
-          <p className="text-sm text-green-800 mb-4 font-medium">⚠️ Please copy and save these login credentials now — they will not be shown again.</p>
-          <div className="bg-white border border-green-300 rounded-lg p-4 space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-semibold text-gray-600">Student ID:</span>
-              <span className="font-mono font-bold text-gray-900 text-base">{credentials.studentId}</span>
+
+          <div className="mt-5 grid gap-4 sm:grid-cols-3">
+            <div className="rounded-3xl bg-white border border-emerald-200 p-4">
+              <p className="text-xs uppercase tracking-[0.2em] text-gray-500">Student ID</p>
+              <p className="mt-2 font-semibold text-gray-900">{credentials.studentId}</p>
             </div>
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-semibold text-gray-600">Password:</span>
-              <span className="font-mono font-bold text-blue-700 text-base bg-blue-50 px-3 py-1 rounded">{credentials.password}</span>
+            <div className="rounded-3xl bg-white border border-emerald-200 p-4">
+              <p className="text-xs uppercase tracking-[0.2em] text-gray-500">Password</p>
+              <p className="mt-2 font-semibold text-blue-700">{credentials.password}</p>
             </div>
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-semibold text-gray-600">Class:</span>
-              <span className="font-medium text-gray-900">{credentials.class?.name}</span>
+            <div className="rounded-3xl bg-white border border-emerald-200 p-4">
+              <p className="text-xs uppercase tracking-[0.2em] text-gray-500">Class</p>
+              <p className="mt-2 font-semibold text-gray-900">{credentials.class?.name}</p>
             </div>
           </div>
-          <button onClick={() => setCredentials(null)}
-            className="mt-4 text-sm text-green-700 hover:text-green-900 underline">
-            Dismiss
-          </button>
         </div>
       )}
 
-      {/* Admission Form */}
-      <div className="bg-white shadow">
-        <div className="bg-blue-700 px-6 py-4">
-          <h3 className="text-base font-bold text-white tracking-wide">Admit New Student</h3>
+      <div className="rounded-3xl border border-gray-200 bg-white shadow-sm overflow-hidden">
+        <div className="bg-gradient-to-r from-sky-600 to-indigo-600 px-6 py-5">
+          <h3 className="text-base font-semibold text-white tracking-[0.2em]">Admit New Student</h3>
         </div>
-        <form onSubmit={handleSubmit} className="px-6 py-6">
-          {/* Student Info */}
-          <div className="mb-6">
-            <div className="flex items-center gap-3 mb-4 pb-2 border-b-2 border-gray-200">
-              <span className="w-6 h-6 rounded-full bg-blue-600 text-white text-xs font-bold flex items-center justify-center flex-shrink-0">A</span>
-              <span className="text-xs font-semibold text-gray-600 uppercase tracking-wide">Student Information</span>
+        <form onSubmit={handleSubmit} className="p-6 space-y-10">
+          <section className="space-y-5">
+            <div className="flex items-center gap-3">
+              <div className="flex h-11 w-11 items-center justify-center rounded-full bg-sky-100 text-sky-700">A</div>
+              <div>
+                <p className="text-sm font-semibold uppercase tracking-[0.2em] text-gray-500">Student Information</p>
+                <p className="text-sm text-gray-500">Essential details for admission.</p>
+              </div>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-5 gap-y-4">
+
+            <div className="grid gap-5 xl:grid-cols-3 lg:grid-cols-2">
               {[
                 { label: 'First Name', name: 'firstName', required: true },
                 { label: 'Middle Name', name: 'middleName', required: true },
                 { label: 'Last Name', name: 'lastName', required: true },
                 { label: 'Date of Birth', name: 'dateOfBirth', type: 'date' },
               ].map(({ label, name, required, type = 'text' }) => (
-                <div key={name}>
-                  <label className="block text-xs font-medium text-gray-600 mb-1 uppercase tracking-wide">
-                    {label}{required && <span className="text-red-500 ml-0.5">*</span>}
-                  </label>
-                  <input type={type} name={name} required={required}
-                    className="w-full max-w-sm mx-auto px-3 py-2.5 border border-gray-300 text-sm bg-white text-gray-800 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-blue-400 hover:border-gray-400 transition-colors" />
-                </div>
+                <label key={name} className="block text-sm text-gray-700">
+                  <span className="mb-2 block uppercase tracking-[0.2em] text-xs text-gray-500">{label}{required && <span className="text-red-500"> *</span>}</span>
+                  <input type={type} name={name} required={required} className={inputClass} />
+                </label>
               ))}
             </div>
-            {/* Country / State / LGA */}
-            <div className="mt-4">
-              <CountryStateLGASelector
-                value={geoValue}
-                onChange={setGeoValue}
-                namePrefix=""
-              />
+
+            <div className="space-y-4">
+              <CountryStateLGASelector value={geoValue} onChange={setGeoValue} namePrefix="" />
               <input type="hidden" name="countryOfOrigin" value={geoValue.country} />
               <input type="hidden" name="stateOfOrigin" value={geoValue.state} />
               <input type="hidden" name="localGovernment" value={geoValue.lga} />
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-5 gap-y-4 mt-4">
-              <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1 uppercase tracking-wide">
-                  Class to be Admitted<span className="text-red-500 ml-0.5">*</span>
-                </label>
-                <select name="currentClassId" required
-                  className="w-full px-3 py-2.5 border border-gray-300 text-sm bg-white text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-blue-400 hover:border-gray-400 transition-colors">
+
+            <div className="grid gap-5 xl:grid-cols-3 lg:grid-cols-2">
+              <label className="block text-sm text-gray-700">
+                <span className="mb-2 block uppercase tracking-[0.2em] text-xs text-gray-500">Class to be Admitted <span className="text-red-500">*</span></span>
+                <select name="currentClassId" required className={inputClass}>
                   <option value="">Select Class</option>
                   {classes.map((c) => (
                     <option key={c._id} value={c._id}>{c.name}</option>
                   ))}
                 </select>
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1 uppercase tracking-wide">Admission Session</label>
-                <input type="text" name="admissionSession" placeholder="e.g., 2025/2026"
-                  className="w-full max-w-sm mx-auto px-3 py-2.5 border border-gray-300 text-sm bg-white text-gray-800 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-blue-400 hover:border-gray-400 transition-colors" />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1 uppercase tracking-wide">Admission Term</label>
-                <select name="admissionTerm"
-                  className="w-full px-3 py-2.5 border border-gray-300 text-sm bg-white text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-blue-400 hover:border-gray-400 transition-colors">
+              </label>
+              <label className="block text-sm text-gray-700">
+                <span className="mb-2 block uppercase tracking-[0.2em] text-xs text-gray-500">Admission Session</span>
+                <input type="text" name="admissionSession" placeholder="e.g., 2025/2026" className={inputClass} />
+              </label>
+              <label className="block text-sm text-gray-700">
+                <span className="mb-2 block uppercase tracking-[0.2em] text-xs text-gray-500">Admission Term</span>
+                <select name="admissionTerm" className={inputClass}>
                   <option value="">Select Term</option>
                   <option value="First Term">First Term</option>
                   <option value="Second Term">Second Term</option>
                   <option value="Third Term">Third Term</option>
                 </select>
-              </div>
+              </label>
             </div>
-          </div>
+          </section>
 
-          {/* Parent Info */}
-          <div className="mb-6">
-            <div className="flex items-center gap-3 mb-4 pb-2 border-b-2 border-gray-200">
-              <span className="w-6 h-6 rounded-full bg-blue-600 text-white text-xs font-bold flex items-center justify-center flex-shrink-0">B</span>
-              <span className="text-xs font-semibold text-gray-600 uppercase tracking-wide">Parent / Guardian Information</span>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-5 gap-y-4">
+          <section className="space-y-5">
+            <div className="flex items-center gap-3">
+              <div className="flex h-11 w-11 items-center justify-center rounded-full bg-sky-100 text-sky-700">B</div>
               <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1 uppercase tracking-wide">Parent Phone Number</label>
-                <input type="tel" name="parentPhoneNumber"
-                  className="w-full max-w-sm mx-auto px-3 py-2.5 border border-gray-300 text-sm bg-white text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-blue-400 hover:border-gray-400 transition-colors" />
-              </div>
-              <div className="sm:col-span-2">
-                <label className="block text-xs font-medium text-gray-600 mb-1 uppercase tracking-wide">Parent Address</label>
-                <textarea name="parentAddress" rows={2}
-                  className="w-full px-3 py-2.5 border border-gray-300 text-sm bg-white text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-blue-400 hover:border-gray-400 transition-colors resize-none" />
+                <p className="text-sm font-semibold uppercase tracking-[0.2em] text-gray-500">Parent / Guardian Information</p>
+                <p className="text-sm text-gray-500">Contact details for the student's primary guardian.</p>
               </div>
             </div>
-          </div>
 
-          {/* Account */}
-          <div className="mb-6">
-            <div className="flex items-center gap-3 mb-4 pb-2 border-b-2 border-gray-200">
-              <span className="w-6 h-6 rounded-full bg-blue-600 text-white text-xs font-bold flex items-center justify-center flex-shrink-0">C</span>
-              <span className="text-xs font-semibold text-gray-600 uppercase tracking-wide">Account & Photo</span>
+            <div className="grid gap-5 lg:grid-cols-2">
+              <label className="block text-sm text-gray-700">
+                <span className="mb-2 block uppercase tracking-[0.2em] text-xs text-gray-500">Parent Phone Number</span>
+                <input type="tel" name="parentPhoneNumber" className={inputClass} />
+              </label>
+              <label className="block text-sm text-gray-700">
+                <span className="mb-2 block uppercase tracking-[0.2em] text-xs text-gray-500">Parent Address</span>
+                <textarea name="parentAddress" rows={2} className={`${inputClass} resize-none`} />
+              </label>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-4">
-              <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1 uppercase tracking-wide">
-                  Password<span className="text-red-500 ml-0.5">*</span>
-                </label>
-                <input type="password" name="password" required
-                  className="w-full max-w-sm mx-auto px-3 py-2.5 border border-gray-300 text-sm bg-white text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-blue-400 hover:border-gray-400 transition-colors" />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1 uppercase tracking-wide">Student Photo</label>
-                <input type="file" name="photo" accept="image/*"
-                  className="w-full text-sm text-gray-600 border border-gray-300 px-3 py-2 bg-gray-50 hover:border-blue-400 cursor-pointer transition-colors" />
-              </div>
-            </div>
-          </div>
+          </section>
 
-          {/* Actions */}
-          <div className="flex items-center justify-end gap-3 pt-5 border-t border-gray-200">
-            <button type="reset"
-              className="flex items-center gap-2 px-6 py-2.5 border border-red-400 text-sm text-red-600 hover:bg-red-50 transition-colors font-medium">
+          <section className="space-y-5">
+            <div className="flex items-center gap-3">
+              <div className="flex h-11 w-11 items-center justify-center rounded-full bg-sky-100 text-sky-700">C</div>
+              <div>
+                <p className="text-sm font-semibold uppercase tracking-[0.2em] text-gray-500">Account & Photo</p>
+                <p className="text-sm text-gray-500">Provide the student's login password and optional photo.</p>
+              </div>
+            </div>
+
+            <div className="grid gap-5 lg:grid-cols-2">
+              <label className="block text-sm text-gray-700">
+                <span className="mb-2 block uppercase tracking-[0.2em] text-xs text-gray-500">Password <span className="text-red-500">*</span></span>
+                <input type="password" name="password" required className={inputClass} />
+              </label>
+              <label className="block text-sm text-gray-700">
+                <span className="mb-2 block uppercase tracking-[0.2em] text-xs text-gray-500">Student Photo</span>
+                <input type="file" name="photo" accept="image/*" className="w-full rounded-3xl border border-gray-200 bg-slate-50 px-4 py-3 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 transition" />
+              </label>
+            </div>
+          </section>
+
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between pt-4 border-t border-gray-100">
+            <button type="reset" className="inline-flex items-center justify-center gap-2 rounded-full border border-red-200 bg-white px-5 py-3 text-sm font-semibold text-red-600 transition hover:bg-red-50">
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
               </svg>
               Clear Form
             </button>
-            <button type="submit" disabled={loading}
-              className="flex items-center gap-2 px-7 py-2.5 bg-green-600 hover:bg-green-700 text-white text-sm font-medium transition-colors disabled:opacity-50">
+            <button type="submit" disabled={loading} className="inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-emerald-600 to-teal-600 px-7 py-3 text-sm font-semibold text-white transition hover:from-emerald-700 hover:to-teal-700 disabled:opacity-50">
               {loading ? (
                 <svg className="animate-spin h-4 w-4" fill="none" viewBox="0 0 24 24">
                   <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
