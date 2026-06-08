@@ -91,28 +91,36 @@ const AdmissionLetter = () => {
   };
 
   return (
-    <div className="space-y-6">
-      <h2 className="text-2xl font-bold text-gray-900">Admission Letter Generator</h2>
+    <div className="space-y-8">
+      <div className="space-y-3">
+        <h2 className="text-3xl font-bold text-gray-900">Admission Letter Generator</h2>
+        <p className="max-w-2xl text-sm text-gray-600">Generate, view, and download personalized admission letters for students.</p>
+      </div>
 
       {message && (
-        <div className={`p-4 rounded-md ${
+        <div className={`rounded-2xl p-5 border ${
           message.includes('Error') 
-            ? 'bg-red-100 text-red-700' 
-            : 'bg-green-100 text-green-700'
+            ? 'bg-red-50 border-red-200 text-red-700' 
+            : 'bg-emerald-50 border-emerald-200 text-emerald-700'
         }`}>
           {message}
         </div>
       )}
 
-      {/* Student Selection */}
-      <div className="bg-white p-6 rounded-lg shadow">
-        <div className="space-y-4">
+      {/* Student Selection Form */}
+      <div className="rounded-2xl border border-gray-200 bg-white shadow-sm overflow-hidden">
+        <div className="bg-gradient-to-r from-blue-50 to-indigo-50 px-8 py-7 border-b border-gray-200">
+          <h3 className="text-lg font-bold text-gray-900">Letter Configuration</h3>
+          <p className="text-sm text-gray-600 mt-2">Select a student and set the resumption date</p>
+        </div>
+
+        <div className="px-8 py-8 space-y-6">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">Select Student</label>
+            <label className="block text-xs font-bold uppercase tracking-wider text-gray-600 mb-3">Select Student *</label>
             <select
               value={selectedStudent}
               onChange={(e) => setSelectedStudent(e.target.value)}
-              className="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500"
+              className="w-full rounded-2xl border border-gray-200 bg-white px-4 py-3 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 transition"
             >
               <option value="">-- Select a Student --</option>
               {students.map((student) => (
@@ -124,59 +132,98 @@ const AdmissionLetter = () => {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Resumption Date <span className="text-gray-400 font-normal">(will appear bold in the letter)</span>
-            </label>
+            <label className="block text-xs font-bold uppercase tracking-wider text-gray-600 mb-3">Resumption Date <span className="text-gray-400 font-normal text-xs">(will appear in the letter)</span></label>
             <input
               type="date"
               value={resumptionDate}
               onChange={(e) => setResumptionDate(e.target.value)}
-              className="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500"
+              className="w-full rounded-2xl border border-gray-200 bg-white px-4 py-3 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 transition"
             />
           </div>
           
-          <div className="flex gap-4">
+          <div className="flex flex-col sm:flex-row gap-4 pt-4">
             <button
               onClick={handleViewLetter}
               disabled={loading || !selectedStudent}
-              className="px-6 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:bg-gray-400 transition"
+              className="inline-flex items-center justify-center gap-2 rounded-full bg-blue-600 px-6 py-3 text-sm font-bold text-white shadow-md hover:bg-blue-700 transition disabled:opacity-50 disabled:cursor-not-allowed"
             >
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+              </svg>
               {loading ? 'Generating...' : 'View Letter'}
             </button>
             
             <button
               onClick={handleGenerateAndDownloadLetter}
               disabled={loading || !selectedStudent}
-              className="px-6 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 disabled:bg-gray-400 transition"
+              className="inline-flex items-center justify-center gap-2 rounded-full bg-emerald-600 px-6 py-3 text-sm font-bold text-white shadow-md hover:bg-emerald-700 transition disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {loading ? 'Generating...' : 'Download Letter'}
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 16v-4m0 0V8m0 4h4m-4 0H8" />
+              </svg>
+              {loading ? 'Downloading...' : 'Download Letter'}
             </button>
           </div>
         </div>
       </div>
 
-      {/* Instructions */}
-      <div className="bg-white rounded-lg shadow p-6">
-        <h3 className="text-lg font-semibold text-gray-900 mb-4">Instructions</h3>
-        <div className="space-y-2 text-gray-700">
-          <p>• Select a student from the dropdown menu above</p>
-          <p>• Click "View Letter" to preview the admission letter in a new tab</p>
-          <p>• Click "Download Letter" to save the admission letter as a PDF file</p>
-          <p>• The letter includes all required admission details and school branding</p>
-          <p>• Letters are formatted for A4 printing with portrait orientation</p>
+      {/* Instructions Card */}
+      <div className="rounded-2xl border border-gray-200 bg-white shadow-sm overflow-hidden">
+        <div className="bg-gradient-to-r from-amber-50 to-orange-50 px-8 py-7 border-b border-gray-200">
+          <h3 className="text-lg font-bold text-gray-900">How It Works</h3>
+        </div>
+        <div className="px-8 py-8 space-y-4 text-gray-700">
+          <div className="flex gap-4">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-amber-100 text-amber-700 font-bold">1</div>
+            <p className="text-sm">Select a student from the dropdown menu</p>
+          </div>
+          <div className="flex gap-4">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-amber-100 text-amber-700 font-bold">2</div>
+            <p className="text-sm">Optionally set the resumption date</p>
+          </div>
+          <div className="flex gap-4">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-amber-100 text-amber-700 font-bold">3</div>
+            <p className="text-sm">Click "View Letter" to preview in a new tab or "Download Letter" to save as PDF</p>
+          </div>
+          <div className="flex gap-4">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-amber-100 text-amber-700 font-bold">4</div>
+            <p className="text-sm">Letters are automatically formatted for A4 printing</p>
+          </div>
         </div>
       </div>
 
-      {/* Information Card */}
-      <div className="bg-blue-50 border border-blue-200 rounded-lg p-6">
-        <h3 className="text-lg font-semibold text-blue-900 mb-2">Admission Letter Contents</h3>
-        <div className="text-blue-800 space-y-1">
-          <p>✓ School logo and official letterhead</p>
-          <p>✓ Student name, ID, class, session, and term</p>
-          <p>✓ Admission requirements and guidelines</p>
-          <p>✓ Resumption date information</p>
-          <p>✓ Principal's signature and school stamp</p>
-          <p>✓ Professional A4 portrait format</p>
+      {/* Letter Contents Info */}
+      <div className="rounded-2xl border border-emerald-200 bg-emerald-50 shadow-sm overflow-hidden">
+        <div className="bg-gradient-to-r from-emerald-100 to-teal-100 px-8 py-7 border-b border-emerald-200">
+          <h3 className="text-lg font-bold text-emerald-900">Letter Contents</h3>
+          <p className="text-sm text-emerald-700 mt-1">Your letter will include:</p>
+        </div>
+        <div className="px-8 py-8 grid gap-3 sm:grid-cols-2">
+          <div className="flex gap-3 text-sm">
+            <span className="text-emerald-600 font-bold">✓</span>
+            <span className="text-gray-700">School logo and official letterhead</span>
+          </div>
+          <div className="flex gap-3 text-sm">
+            <span className="text-emerald-600 font-bold">✓</span>
+            <span className="text-gray-700">Student name, ID, and class</span>
+          </div>
+          <div className="flex gap-3 text-sm">
+            <span className="text-emerald-600 font-bold">✓</span>
+            <span className="text-gray-700">Session and term information</span>
+          </div>
+          <div className="flex gap-3 text-sm">
+            <span className="text-emerald-600 font-bold">✓</span>
+            <span className="text-gray-700">Resumption date details</span>
+          </div>
+          <div className="flex gap-3 text-sm">
+            <span className="text-emerald-600 font-bold">✓</span>
+            <span className="text-gray-700">Admission requirements</span>
+          </div>
+          <div className="flex gap-3 text-sm">
+            <span className="text-emerald-600 font-bold">✓</span>
+            <span className="text-gray-700">Professional formatting</span>
+          </div>
         </div>
       </div>
     </div>
